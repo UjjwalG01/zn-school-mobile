@@ -27,7 +27,6 @@ import { useTenantSettings } from '../queries';
 import { useGuardianChild } from './GuardianChildContext';
 import { GUARDIAN_NOTICES_HREF, guardianCalendarHref, guardianStudentHref } from './routes';
 import { useGuardianAdvance, useGuardianCalendar, useGuardianNotices } from './queries';
-import { CalendarBoard } from '../teacher/calendar/CalendarSections';
 
 /** The round tile behind a child's or a notice's icon. */
 const TILE = 56;
@@ -169,7 +168,7 @@ function NoticesBlock() {
   const query = useGuardianNotices();
   const latest = query.data?.rows[0];
   return (
-    <View style={{ gap: spacing.sm }}>
+    <Card>
       <Text variant="title">{t('guardian.home.notices')}</Text>
       <QueryState query={query} isEmpty={!latest} emptyText={t('guardian.home.noticesEmpty')}>
         {latest ? (
@@ -184,7 +183,7 @@ function NoticesBlock() {
           </Card>
         ) : null}
       </QueryState>
-    </View>
+    </Card>
   );
 }
 
