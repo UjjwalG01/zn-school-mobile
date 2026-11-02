@@ -51,6 +51,7 @@ referred to as **B*N*** in the roadmap and status docs. Work is grouped into pac
 | B18 `componentType`                        | —                           | Requested 2026-10-23 (Section 18). **Planned 2026-10-29** (backend plan Phase 2, ADR-0078). **Built 2026-10-29, not yet deployed:** `componentType` on each component of `GET /portal/teacher/exams` |
 | B19 holiday notifications, B20 event date  | —                           | Requested 2026-10-23 (Section 18). **Backend built 2026-10-29** (backend plan Phase 3, ADR-0078; migration 0249 on the test and development databases; the dev API image is not rebuilt, so dev does not serve it yet) |
 | B21 teacher exam routine                   | —                           | Drafted 2026-10-26 (Section 19). **Planned 2026-10-29** (backend plan Phase 2, ADR-0078). **Built 2026-10-29, not yet deployed:** `GET /portal/teacher/exam-routines`; the contract is in `API_CONTRACT.md` §2; no screen is built |
+| B22 school's today                         | —                           | Requested 2026-11-02 (Section 20, Proposed; owner approved adding it to this file the same day; the backend has not seen it). Three contract checks (C-D1 to C-D3) are open in the same section |
 
 ---
 
@@ -524,3 +525,28 @@ additive, and the app works without it (the fallback is in the third column). **
 **Scope and permission.** Assigned classes only. The draft names `exam_result.read`; the backend's existing teacher portal reads use an any-of permission, so the ADR decides the final key (open question C-2 in the backend plan). Published sessions only.
 
 **Mobile impact.** None until the screen is built. The structured data already exists in the backend (`exam_subjects` dates, times and rooms); only the route is missing.
+
+
+---
+
+# 20. Date and calendar: request B22 and three contract checks (2026-11-02), proposed
+
+**Status: proposed, nothing built, nothing changed in the web/API repository.** Source: the owner's decisions of 2026-11-02 in `docs/project/implementation-plan/date-calendar-config-audit-plan.md` §0 (Nepali dates on screen for a Nepali-calendar school; dates stay `YYYY-MM-DD`; "today" comes from the server; the app reads only `calendarPreference` from `GET /settings/tenant`). The owner approved adding this section to this protected file on 2026-11-02. Nothing here is a backend decision: the backend repo's `CLAUDE.md` and ADR process still apply.
+
+**Settings need no change.** `GET /settings/tenant` already returns `{ timezone, calendarPreference, numberFormat, locale, currencyCode }`, defaults applied, readable by staff and guardians, with no cache in front of it (read from the backend's `docs/api/ENDPOINTS.md` §4 and `apps/api/src/settings/`, 2026-11-02, **Static**).
+
+| Item | What the app needs | Without it |
+| --- | --- | --- |
+| **B22** | The school's current calendar date, in the tenant's timezone, as one cheap read. Recommended: `GET /settings/tenant/today` → `{ today: 'YYYY-MM-DD' }`, computed exactly as the backend's own `SettingsService.today()` (the same value attendance, leave and notices already use for "today"). Same access as `GET /settings/tenant` (any active membership; guardian audience allowed); no new permission. It must not be served from a cache older than the request. Rejected alternatives: adding `today` to `GET /settings/tenant` (the app caches that response for 6 hours, so the date would go stale); echoing the resolved date in each date-defaulting response (many routes, no single source). The app will read it with the `daily` stale class (5 minutes), refetch on foreground, and send the value back as the `date`/`from`/`to` of other requests | "Today" stays the device's date. A device in another timezone, or with a wrong clock, can offer a date the server refuses (`ATTENDANCE_INVALID_DATE`), show the wrong "today" cell, or ask for the wrong month. This is the known limit recorded in `TEACHER_FEATURES.md` §2 and `ATTENDANCE_PLAN.md` D3 |
+
+## Contract checks (open verification tasks)
+
+Each is a question the app's date code depends on. **State: Open, none verified.** A check passes only when the answer is recorded here with its evidence: a live call on the owner's test API (never a production school), or the backend's own `ENDPOINTS.md` plus a repro. A reading of the source is not a pass. If an answer is "no", the item becomes a new request (B23 onward) and the dependent app work stays blocked.
+
+| Check | Question | Why the app needs it | Pass means | State |
+| --- | --- | --- | --- | --- |
+| **C-D1** | Is `enrolledAt` in `GET /portal/guardian/students/:studentId` a calendar date (`YYYY-MM-DD`) or a timestamp? | `ChildProfileScreen.tsx` shows `enrolledAt.slice(0, 10)`. For a UTC timestamp that is the UTC day, which is one day early for Asia/Kathmandu between 00:00 and 05:45 | The field is date-only (the code is then right and only the type is loose), **or** it is a timestamp and the contract says which timezone its date part is in | **Open** |
+| **C-D2** | Can the guardian notices `publishedAt` be `null`? (`api/portal.ts` allows it, `api/types/calendar.ts` does not) | `NoticesScreen.tsx` passes it to `Date.parse`; a null shows "NaN" | A live notice list, including an unpublished or scheduled one if the route can return one, shows the field is always set; or the contract states when it is null | **Open** |
+| **C-D3** | Can `GET /attendance/staff/self` take a date range, or only an AD `?month=YYYY-MM`? | A BS month does not line up with an AD month. My Attendance needs a window of the BS month to show a BS month label over BS rows (Phase 4) | The route accepts `from`/`to` (or the backend states another way to read a BS month), proven by a call whose result matches the days asked for | **Open** |
+
+The guardian attendance and calendar routes already take `dateFrom`/`dateTo` and `from`/`to`, so only My Attendance depends on C-D3.

@@ -129,6 +129,15 @@ Same rules as the backend repo's `docs/frontend/date-system.md`:
 - Supported BS range comes from the converter (BS 2000–2090) — read bounds from the wrapper, do not
   hardcode.
 - Show the alternate calendar on long-press / secondary text, like the web's tooltip.
+- Decided 2026-11-02 (`docs/project/implementation-plan/date-calendar-config-audit-plan.md` §0): a Nepali-calendar
+  school sees BS dates on screen (the web shows AD with a BS tooltip; this difference is deliberate); dates stay
+  `YYYY-MM-DD` (the tenant `locale` and `numberFormat` are not read); "today" will come from the server, not the
+  device clock (backend request B22, not built yet); the only tenant date input is `calendarPreference`.
+- **`DateConfigGate`** (`src/components/DateConfigGate.tsx`, built 2026-11-02, unit-tested, not seen on a device): wraps a
+  date-bearing screen and blocks it until `GET /settings/tenant` has loaded (full-screen spinner; on a first-load failure a
+  message with Try again; nothing when the session layer handles the error). Cached settings pass straight through. Under
+  it, `useCalendar()` (`src/features/queries.ts`) returns the calendar and throws outside the gate. No screen is wrapped
+  yet (Phase 2); no `?? 'gregorian'` fallback is allowed in a screen that is.
 
 ---
 
@@ -308,3 +317,4 @@ line on a 360pt phone; more wrap under the name. `MarkCell`, `MarksRow` and `Mar
 which cannot be a table cell. Theory and Practical are separate columns **only when the backend says which component is which**
 (`componentType`, request B18, not sent yet); until then each component is a column under its own name. A subject without a
 practical component shows a disabled Practical box, which is never sent.
+

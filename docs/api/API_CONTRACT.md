@@ -66,7 +66,7 @@ Implemented.
 | `POST /identity/activate`                       | Public     | `{ code, identifier, password? }` → `{ status: 'activated' \| 'guardian_added' \| 'password_reset' }`. `code` = the 8 characters a school hands over (case, spaces, hyphens ignored; the printed QR is `https://<school web origin>/activate?code=…` and the in-app deep link is `znschool://activate?code=…`; read `code` from either); `identifier` = the phone or email on record. `password` = the one to choose (new guardian), the account's **current** password (an existing account gaining guardian access: send it, or you get `ACTIVATION_PASSWORD_REQUIRED`), or the new password (a reset). Does not sign in: call `login` next. Every wrong answer is one `400 ACTIVATION_CODE_INVALID`; `429` after 5 wrong for the account. **Built** (ADR-0067 D6, ADR-0066 D9). |
 | `POST /tenancy/memberships/activate`            | Public     | `{ token, password? }` → `{ status: 'activated' }`. B3 adds `code`.                             |
 | `GET /settings/tenant/mobile-modules?tenantId=` | Membership | mobile module visibility toggles: `[{ moduleKey, visible }]`, a missing row = visible.          |
-| `GET /settings/tenant?tenantId=`                | Membership | `{ calendarPreference, … }`; the app reads only `calendarPreference` (`gregorian` \| `nepali`) for date display (Teacher Home). |
+| `GET /settings/tenant?tenantId=`                | Membership | `{ timezone, calendarPreference, numberFormat, locale, currencyCode }`; the app reads only `calendarPreference` (`gregorian` \| `nepali`, every date display; screens block until it loads, see `DateConfigGate`) and `currencyCode`. `timezone`, `locale` and `numberFormat` are deliberately ignored (dates stay `YYYY-MM-DD`; "today" will come from the server, request B22 in `docs/project/implementation-plan/date-calendar-config-audit-plan.md` §0.2). |
 
 Staff-scoped endpoints that exist but the app **must not** use for guardians (they are school-wide):
 `/students/*`, `/guardians/*`, `/finance/*`, `/academic/exam-results*`, `/attendance/records`
@@ -250,3 +250,4 @@ Port of the web client `apps/web/src/lib/api-client.ts`:
 
 Request timeout 20 s; GET retry max 2 with backoff on network errors only; never auto-retry a
 `POST`.
+
