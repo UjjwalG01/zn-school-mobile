@@ -6,6 +6,7 @@ import { getMobileModules, getTenantSettings } from '../api/settings';
 import { tenantKey, userKey } from '../api/queryKeys';
 import { STALE_TIME } from '../api/staleTime';
 import { useSession } from '../auth/session';
+import type { CalendarPreference } from '../lib/date';
 
 export const tenantSettingsKey = (tenantId: string | null) =>
   tenantId ? tenantKey(tenantId, 'tenant-settings') : userKey('tenant-settings', 'no-school');
@@ -21,6 +22,16 @@ export function useTenantSettings() {
     staleTime: STALE_TIME.reference,
     enabled: tenantId !== null,
   });
+}
+
+/**
+ * The tenant's calendar, never assumed: call it only under `DateConfigGate`, which renders its
+ * children only once the setting is loaded. Throws outside the gate rather than guess a calendar.
+ */
+export function useCalendar(): CalendarPreference {
+  const calendar = useTenantSettings().data?.calendarPreference;
+  if (!calendar) throw new Error('useCalendar must be used under DateConfigGate');
+  return calendar;
 }
 
 /** `GET /settings/tenant/mobile-modules` — Session class, like the other visibility inputs. */
