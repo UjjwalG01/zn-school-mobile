@@ -168,7 +168,7 @@ function NoticesBlock() {
   const query = useGuardianNotices();
   const latest = query.data?.rows[0];
   return (
-    <Card>
+    <View style={{ gap: spacing.sm }}>
       <Text variant="title">{t('guardian.home.notices')}</Text>
       <QueryState query={query} isEmpty={!latest} emptyText={t('guardian.home.noticesEmpty')}>
         {latest ? (
@@ -183,7 +183,7 @@ function NoticesBlock() {
           </Card>
         ) : null}
       </QueryState>
-    </Card>
+    </View>
   );
 }
 
