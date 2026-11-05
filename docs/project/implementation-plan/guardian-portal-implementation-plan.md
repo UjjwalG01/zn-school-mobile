@@ -189,10 +189,12 @@ rounds or converts. `MoneyText` is the only place a money string is rendered.
 - **Position card** (`position`): receivable, advance (the child's own), net outstanding (the label "Net outstanding"),
   and the totals `invoiced`, `paid`, `refunded`, `openingBalance`. The labels come from `STUDENT_INFO_PLAN`-style keys in `en.ts`
   and `ne.ts`.
-- **Invoices** (`position.invoices`): number, issue date, amount, outstanding, status; a `DocumentButton` for the PDF on each row.
-  Empty: "No invoices yet".
-- **Payments** (`payments`, paged, `ListScreen` with `onEndReached`): `receiptNumber`, `paymentDate`, `amount`, `method`,
-  `allocatedAmount`; a `DocumentButton` for the receipt. Pages keep stable keys so a page never duplicates a row.
+- **No invoice list and no receipts.** Guardians are read-only on finance (ADR-0081 amendment, owner 2026-10-31): the API no longer
+  sends `position.invoices`, and the guardian invoice and receipt PDF routes were removed (the web repo, commits `43d5bc8` and `e79221a`).
+  The screen shows no invoice row, receipt number or PDF button.
+- **Payments** (`payments`, paged, `ListScreen` with `onEndReached`): only `paymentDate` and `amount` per row. For a guardian-level
+  payment that paid for several children, `amount` is this child's share, never the payment total. The API sends no receipt number,
+  method, purpose or reference. Pages keep stable keys so a page never duplicates a row.
 - **Family advance** (`GET /portal/guardian/advance`): its own card at the top of the screen, labelled "Your advance with the school",
   with the sentence "Not counted in any child's balance". Hidden when the list is empty.
 - **Freshness**: a line "Updated {time}" from the time this screen's query last fetched (the API sends no generation time, so this

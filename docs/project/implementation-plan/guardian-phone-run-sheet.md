@@ -26,6 +26,10 @@ Record each step as Pass, Fail or Not tested, with the phone model, Android or i
 | 6 | In the preview: tap "Download marksheet" with no issued marksheet | A plain message: "The marksheet is not ready yet. Ask the school." (or the refusal text) |
 | 7 | Same, with an issued marksheet (once the owner has one) | The share sheet opens with the PDF; the file can be saved or printed |
 | 8 | Fees: the summary | Owes or clear, the net outstanding, invoiced, paid, refunded, advance, last payment; **no** invoice list, receipt, payment history or pay button |
+| 8a | Fees, a guardian-level payment that paid for two children (needs the fee test data) | Under each child, the last payment shows that child's share only, never the payment total, and no reference |
+| 8b | Fees, the family advance card (after a guardian-level advance payment) | "Your advance with the school" shows the guardian's own advance, "Not counted in any child's balance" |
+| 8c | Inbox, after a bill is posted and a payment is recorded | One row each for the child ("Fees update"), no amount in the text, and tapping a fee row opens no screen |
+| 8d | Fees, a child whose advance a payment credited | The child's guardian gets an inbox row; the advance shows in that child's summary |
 | 9 | Child switcher with two children (if the test account has them) | Switching changes every tab's child; a remembered child stays after restart |
 | 10 | Inbox: open it from the bell | Rows show with their labels; a row for an absence or results does not open a screen; a calendar row opens the calendar |
 | 11 | Notices, then Calendar: change the month | Lists load; an empty month says so |
@@ -36,6 +40,6 @@ Record each step as Pass, Fail or Not tested, with the phone model, Android or i
 
 ## Known gaps (not verified by this run)
 
-- Finance notifications (`invoice_issued`, `payment_recorded`): built in the web repo, not on the test stack, no test data.
+- Finance notifications (`invoice_issued`, `payment_recorded`): built in the web repo (commits `e79221a`, `acee1dd`), not on the phone test stack (needs an image rebuild by the owner), no test data. Rows 8a-8d wait for that stack and the fee test data (fiscal-year dates and school values still open in `guardian-test-data-proposal.md` section 0).
 - Fiscal year: not shown in the guardian app (see the plan §16).
 - Nepali strings are provisional; native review is pending.
