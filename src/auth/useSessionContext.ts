@@ -41,8 +41,9 @@ export function useSessionContext(): ContextState {
   }, [queryClient, selection, session.tenantId]);
 
   const permissions = useMyPermissions(tenantId, session.blocked === null);
+  const licenseModules = schools.data?.find((school) => school.tenantId === tenantId)?.license.modules ?? [];
   const available = permissions.data
-    ? resolveShells({ permissions: permissions.data })
+    ? resolveShells({ permissions: permissions.data, licenseModules })
     : null;
   const shell = available ? pickShell(available, session.shell) : null;
   const availableKey = available?.join(',') ?? null;

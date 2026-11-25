@@ -129,6 +129,7 @@ describe('api client', () => {
       'LICENSE_NOT_YET_VALID',
       'ENTITLEMENT_DENIED',
       'TENANT_AUDIENCE_DENIED',
+      'TRANSPORT_NOT_A_DRIVER',
     ];
     setup(specialCodes.map((errorCode) => json(403, { errorCode, message: 'No access' })));
     for (let index = 0; index < specialCodes.length; index += 1) {

@@ -3,7 +3,9 @@
 // background (ARCHITECTURE §3). `tenantId` stored here originally came from GET /tenancy/my-schools.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-export type Shell = 'teacher' | 'guardian';
+const SHELLS = ['teacher', 'guardian', 'driver'] as const;
+
+export type Shell = (typeof SHELLS)[number];
 
 export interface StoredContext {
   tenantId: string | null;
@@ -12,7 +14,7 @@ export interface StoredContext {
 
 const KEY = 'zn-context';
 
-const isShell = (value: unknown): value is Shell => value === 'teacher' || value === 'guardian';
+const isShell = (value: unknown): value is Shell => (SHELLS as readonly unknown[]).includes(value);
 
 export async function loadContext(): Promise<StoredContext> {
   try {

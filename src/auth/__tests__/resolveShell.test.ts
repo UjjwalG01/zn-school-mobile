@@ -8,44 +8,63 @@ const school = (tenantId: string): School => ({
   status: 'active',
   license: { status: 'active', tierName: null, validUntil: null, expiringSoon: false, modules: [] },
 });
+const shellsOf = (keys: string[], all = false, licenseModules: string[] = []) =>
+  resolveShells({ permissions: perms(keys, all), licenseModules });
 
 describe('resolveShells (ARCHITECTURE §3)', () => {
   it('teacher shell for attendance.mark or exam_result.save', () => {
-    expect(resolveShells({ permissions: perms(['attendance.mark']) })).toEqual(['teacher']);
-    expect(resolveShells({ permissions: perms(['exam_result.save']) })).toEqual(['teacher']);
+    expect(shellsOf(['attendance.mark'])).toEqual(['teacher']);
+    expect(shellsOf(['exam_result.save'])).toEqual(['teacher']);
   });
 
   it('teacher shell for a user holding every permission', () => {
-    expect(resolveShells({ permissions: perms([], true) })).toEqual(['teacher']);
+    expect(shellsOf([], true)).toEqual(['teacher']);
   });
 
   it('guardian shell for portal.student.read (the guardian role)', () => {
-    expect(resolveShells({ permissions: perms(['portal.student.read', 'portal.fees.read']) })).toEqual(['guardian']);
+    expect(shellsOf(['portal.student.read', 'portal.fees.read'])).toEqual(['guardian']);
   });
 
   it('a guardian-only permission set never gets the teacher shell', () => {
-    expect(resolveShells({ permissions: perms(['portal.student.read']) })).not.toContain('teacher');
+    expect(shellsOf(['portal.student.read'])).not.toContain('teacher');
   });
 
   it('both shells when the user is a teacher and a guardian', () => {
-    expect(resolveShells({ permissions: perms(['attendance.mark', 'portal.student.read']) })).toEqual([
-      'teacher',
-      'guardian',
-    ]);
+    expect(shellsOf(['attendance.mark', 'portal.student.read'])).toEqual(['teacher', 'guardian']);
   });
 
   it('no shell → "use the web app" (e.g. an accountant)', () => {
-    expect(resolveShells({ permissions: perms(['finance.payment.create', 'finance.invoice.read']) })).toEqual([]);
+    expect(shellsOf(['finance.payment.create', 'finance.invoice.read'])).toEqual([]);
+  });
+
+  it('driver shell for transport.trip.operate when the school licenses transport', () => {
+    expect(shellsOf(['transport.trip.operate'], false, ['transport'])).toEqual(['driver']);
+  });
+
+  it('no driver shell without the transport licence', () => {
+    expect(shellsOf(['transport.trip.operate'], false, [])).toEqual([]);
+  });
+
+  it('never a driver shell for a platform admin (all: true)', () => {
+    expect(shellsOf(['transport.trip.operate'], true, ['transport'])).not.toContain('driver');
+  });
+
+  it('teacher, guardian and driver in that order when a user holds all three', () => {
+    expect(
+      shellsOf(['attendance.mark', 'portal.student.read', 'transport.trip.operate'], false, ['transport']),
+    ).toEqual(['teacher', 'guardian', 'driver']);
   });
 });
 
 describe('pickShell', () => {
   it('keeps the persisted shell while it is still available', () => {
     expect(pickShell(['teacher', 'guardian'], 'guardian')).toBe('guardian');
+    expect(pickShell(['teacher', 'driver'], 'driver')).toBe('driver');
   });
 
   it('falls back to the first available shell', () => {
     expect(pickShell(['teacher'], 'guardian')).toBe('teacher');
+    expect(pickShell(['teacher'], 'driver')).toBe('teacher');
     expect(pickShell(['teacher', 'guardian'], null)).toBe('teacher');
   });
 

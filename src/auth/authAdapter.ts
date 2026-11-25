@@ -14,10 +14,10 @@ export const REFRESH_SKEW_MS = 60_000;
 /**
  * Rotates the pair. The new pair is persisted BEFORE this resolves, so nothing ever uses (or loses)
  * a rotated-away token. `false` = session over (401 from /identity/refresh); an unknown outcome
- * (offline, 5xx) rejects, so the request fails and the session is kept.
+ * (offline, 5xx, a keystore that cannot be read now) rejects, so the request fails and the session is kept.
  */
 async function refresh(): Promise<boolean> {
-  const refreshToken = await loadRefreshToken().catch(() => null);
+  const refreshToken = await loadRefreshToken();
   if (!refreshToken) return false;
   try {
     await saveTokens(await refreshTokens(refreshToken));

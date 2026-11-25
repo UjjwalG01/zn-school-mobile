@@ -47,6 +47,17 @@ describe('session store', () => {
     expect(getSession()).toMatchObject({ status: 'signed-in', tenantId: null, shell: null });
   });
 
+  it('restores the driver shell and an unknown persisted shell becomes null', async () => {
+    await saveTokens({ accessToken: 'a', refreshToken: 'r' });
+    await AsyncStorage.setItem('zn-context', JSON.stringify({ tenantId: 't1', shell: 'driver' }));
+    await restoreSession();
+    expect(getSession()).toMatchObject({ status: 'signed-in', shell: 'driver' });
+
+    await AsyncStorage.setItem('zn-context', JSON.stringify({ tenantId: 't1', shell: 'x' }));
+    await restoreSession();
+    expect(getSession()).toMatchObject({ status: 'signed-in', tenantId: 't1', shell: null });
+  });
+
   it('a school switch resets the shell; re-selecting the same school keeps it', () => {
     startSession();
     selectTenant('t1');

@@ -8,12 +8,18 @@ import type { TokenPair } from '../api/identity';
 const ACCESS_KEY = 'zn.accessToken';
 const REFRESH_KEY = 'zn.refreshToken';
 
+/**
+ * iOS: readable while the phone is locked (after its first unlock), so a refresh during a tracked trip does not fail. An entry
+ * written before this keeps its old setting until the next sign-in. Android ignores it.
+ */
+const OPTIONS: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK };
+
 let accessInMemory: string | null = null;
 
 /** Persists the pair. Rejects if the device cannot store it, so a caller never proceeds unsaved. */
 export async function saveTokens(tokens: TokenPair): Promise<void> {
-  await SecureStore.setItemAsync(REFRESH_KEY, tokens.refreshToken);
-  await SecureStore.setItemAsync(ACCESS_KEY, tokens.accessToken);
+  await SecureStore.setItemAsync(REFRESH_KEY, tokens.refreshToken, OPTIONS);
+  await SecureStore.setItemAsync(ACCESS_KEY, tokens.accessToken, OPTIONS);
   accessInMemory = tokens.accessToken;
 }
 

@@ -14,6 +14,9 @@ export const LICENSE_BLOCK_CODES: ReadonlySet<string> = new Set([
   'LICENSE_NOT_YET_VALID',
 ]);
 
+/** 403: the permission is there but the login has no driver profile (ADR-0100). A missing set-up, not revoked access. */
+export const NOT_A_DRIVER_CODE = 'TRANSPORT_NOT_A_DRIVER';
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,

@@ -93,7 +93,14 @@ export const ne: Record<MessageKey, string> = {
 
   'shell.teacher': 'शिक्षक',
   'shell.guardian': 'अभिभावक',
+  'shell.driver': 'चालक',
   'shell.home': 'गृहपृष्ठ',
+  'driver.trips.title': 'यात्राहरू',
+  'driver.notADriver.title': 'चालकको रूपमा दर्ता छैन',
+  'driver.notADriver.body':
+    'यो विद्यालयमा तपाईंको खाताको चालक अभिलेख छैन। चालकको रूपमा दर्ता गर्न विद्यालय कार्यालयलाई भन्नुहोस्।',
+  'driver.ineligible': 'तपाईं आज सवारी चलाउन सक्नुहुन्न: {reason}',
+
   'guardian.home.title': 'तपाईंका बच्चाहरू',
   'guardian.home.empty': 'तपाईंको खातामा अहिलेसम्म कुनै विद्यार्थी जोडिएको छैन। विद्यालयलाई तपाईंका बच्चा जोड्न भन्नुहोस्।',
   'guardian.home.placement': 'कक्षा {className}{sectionName}',

@@ -18,7 +18,7 @@ export default function ResolveScreen() {
 
   switch (context.kind) {
     case 'ready':
-      return <Redirect href={context.shell === 'teacher' ? '/teacher' : '/guardian'} />;
+      return <Redirect href={`/${context.shell}`} />;
     case 'no-school':
       return <Redirect href="/no-school" />;
     case 'choose-school':

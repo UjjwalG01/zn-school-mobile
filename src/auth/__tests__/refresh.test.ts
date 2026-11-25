@@ -1,5 +1,7 @@
 // Refresh single-flight, persist-before-use and the failure modes (AUTH_AND_SESSION §5,
 // security.md §2) — exercised through the REAL client + auth adapter + token store.
+import * as SecureStore from 'expo-secure-store';
+
 import { apiGet, configureClient } from '../../api/client';
 import { ApiError } from '../../api/errors';
 import { onApiEvent } from '../../api/events';
@@ -133,6 +135,27 @@ describe('refresh', () => {
     expect((error as ApiError).status).toBe(0);
     expect(unauthorized).not.toHaveBeenCalled();
     expect(await loadTokens()).toEqual({ accessToken: 'old', refreshToken: 'r1' });
+  });
+
+  it('keeps the session when the keystore cannot be read during a refresh (no logout, tokens untouched)', async () => {
+    serve((path) => (path === '/identity/refresh' ? json(200, {}) : json(401, { message: 'expired' })));
+    (SecureStore.getItemAsync as jest.Mock).mockRejectedValueOnce(new Error('locked'));
+
+    await expect(apiGet('/a', { skipTenant: true })).rejects.toThrow('locked');
+
+    expect(count('fetch:/identity/refresh')).toBe(0);
+    expect(unauthorized).not.toHaveBeenCalled();
+    expect(await loadTokens()).toEqual({ accessToken: 'old', refreshToken: 'r1' });
+  });
+
+  it('ends the session once when no refresh token is stored (no refresh call)', async () => {
+    serve(() => json(401, { message: 'expired' }));
+    mockStore.delete('zn.refreshToken');
+
+    await expect(apiGet('/a', { skipTenant: true })).rejects.toMatchObject({ status: 401 });
+
+    expect(count('fetch:/identity/refresh')).toBe(0);
+    expect(unauthorized).toHaveBeenCalledTimes(1);
   });
 
   it('refreshes BEFORE sending when the access token has < 60 s left', async () => {

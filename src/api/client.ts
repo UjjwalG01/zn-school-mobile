@@ -7,6 +7,7 @@ import {
   LICENSE_BLOCK_CODES,
   NETWORK_ERROR_CODE,
   NETWORK_ERROR_MESSAGE,
+  NOT_A_DRIVER_CODE,
   parseErrorBody,
 } from './errors';
 import { emitApiEvent } from './events';
@@ -183,6 +184,7 @@ async function execute(
       !options.public &&
       errorCode !== 'ENTITLEMENT_DENIED' &&
       errorCode !== 'TENANT_AUDIENCE_DENIED' &&
+      errorCode !== NOT_A_DRIVER_CODE &&
       errorCode !== 'TENANT_MEMBERSHIP_NOT_FOUND' &&
       errorCode !== 'TENANT_ACCESS_DENIED' &&
       !(errorCode && LICENSE_BLOCK_CODES.has(errorCode))

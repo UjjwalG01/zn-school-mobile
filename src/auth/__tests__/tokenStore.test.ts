@@ -10,6 +10,7 @@ import {
 
 const mockStore = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
+  AFTER_FIRST_UNLOCK: 'after-first-unlock',
   setItemAsync: jest.fn(async (key: string, value: string) => void mockStore.set(key, value)),
   getItemAsync: jest.fn(async (key: string) => mockStore.get(key) ?? null),
   deleteItemAsync: jest.fn(async (key: string) => void mockStore.delete(key)),
@@ -52,6 +53,13 @@ describe('tokenStore', () => {
     await saveTokens({ accessToken: 'a1', refreshToken: 'r1' });
     await clearTokens();
     expect(await loadTokens()).toBeNull();
+  });
+
+  it('stores both tokens readable after the first unlock (iOS, a refresh on a locked phone)', async () => {
+    await saveTokens({ accessToken: 'a1', refreshToken: 'r1' });
+    const options = { keychainAccessible: 'after-first-unlock' };
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith('zn.refreshToken', 'r1', options);
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith('zn.accessToken', 'a1', options);
   });
 
   it('propagates a storage failure so the caller never proceeds unsaved', async () => {
