@@ -1,7 +1,7 @@
 {
   "name": "zn-school-mobile",
   "version": "1.0.0",
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -15,10 +15,12 @@
     "expo-file-system": "~57.0.7",
     "expo-linking": "~57.0.12",
     "expo-local-authentication": "~57.0.3",
+    "expo-location": "~57.0.24",
     "expo-router": "^57.0.26",
     "expo-secure-store": "~57.0.4",
     "expo-sharing": "~57.0.23",
     "expo-status-bar": "~57.0.1",
+    "expo-task-manager": "~57.0.24",
     "nepali-date-converter": "^3.4.0",
     "react": "19.2.3",
     "react-native": "0.86.3",

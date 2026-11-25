@@ -46,8 +46,8 @@ describe('driver portal requests (/portal/driver/*)', () => {
     expect(request).toMatchObject({ method: 'GET' });
     expect(request.url.pathname).toBe('/portal/driver/me');
     expect(request.url.searchParams.get('tenantId')).toBe('tenant-1');
-    expect(result.driver).toEqual({ id: 'd1', fullName: 'Ram', staffCode: 'S1', ineligibleReason: null });
-    expect(result.today).toBe('2026-11-25');
+    expect(result?.driver).toEqual({ id: 'd1', fullName: 'Ram', staffCode: 'S1', ineligibleReason: null });
+    expect(result?.today).toBe('2026-11-25');
   });
 
   it('getDriverTrips GETs the trips with no date parameter', async () => {
@@ -116,5 +116,40 @@ describe('driver portal requests (/portal/driver/*)', () => {
     expect(url.pathname).toBe('/portal/driver/locations');
     expect(url.searchParams.get('tenantId')).toBe('tenant-1');
     expect(body).toEqual({ sessionId: SESSION, points });
+  });
+});
+
+describe('getDriverMe: no driver profile is an answer (null), anything else is a failure', () => {
+  function answerWith(response: () => Response | Promise<Response>) {
+    configureClient({
+      baseUrl: BASE,
+      auth: { getAccessToken: () => 'token-1', getTenantId: () => 'tenant-1', refresh: async () => true },
+      retryDelaysMs: [],
+      fetchImpl: jest.fn(async () => response()) as unknown as typeof fetch,
+    });
+  }
+  const refusal = (status: number, errorCode: string) => () =>
+    new Response(JSON.stringify({ message: 'refused', errorCode }), { status });
+
+  it.each(['TRANSPORT_NOT_A_DRIVER', 'ENTITLEMENT_DENIED'])('returns null on 403 %s', async (errorCode) => {
+    answerWith(refusal(403, errorCode));
+    await expect(getDriverMe()).resolves.toBeNull();
+  });
+
+  it('rethrows any other 403', async () => {
+    answerWith(refusal(403, 'HTTP_FORBIDDEN'));
+    await expect(getDriverMe()).rejects.toMatchObject({ status: 403, errorCode: 'HTTP_FORBIDDEN' });
+  });
+
+  it('rethrows a 500', async () => {
+    answerWith(refusal(500, 'INTERNAL'));
+    await expect(getDriverMe()).rejects.toMatchObject({ status: 500 });
+  });
+
+  it('rethrows a network failure', async () => {
+    answerWith(() => {
+      throw new TypeError('Network request failed');
+    });
+    await expect(getDriverMe()).rejects.toMatchObject({ status: 0 });
   });
 });

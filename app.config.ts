@@ -42,6 +42,8 @@ const config: ExpoConfig = {
       monochromeImage: './assets/android-icon-monochrome.png',
     },
     predictiveBackGestureEnabled: false,
+    // The tracking notification of a running trip (Android 13+; backend ADR-0099 D9).
+    permissions: ['android.permission.POST_NOTIFICATIONS'],
   },
   plugins: [
     'expo-router',
@@ -52,6 +54,16 @@ const config: ExpoConfig = {
       {
         cameraPermission: 'Allow $(PRODUCT_NAME) to use the camera to scan your activation QR code.',
         recordAudioAndroid: false,
+      },
+    ],
+    [
+      'expo-location',
+      {
+        // Foreground service only: no background-location permission (owner decision 3, 2026-11-25). iOS stays off.
+        isAndroidForegroundServiceEnabled: true,
+        locationWhenInUsePermission: 'Allow $(PRODUCT_NAME) to send the position of the bus while you drive a trip.',
+        locationAlwaysPermission: false,
+        locationAlwaysAndWhenInUsePermission: false,
       },
     ],
     [

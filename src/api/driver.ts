@@ -1,6 +1,7 @@
 // Typed requests for /portal/driver/* (backend ENDPOINTS.md §7i; ADR-0099, ADR-0100). `tenantId` is attached by the client
 // (selected school). The server finds the driver from the login; nothing here names one. Repeating a write is safe.
 import { apiGet, apiPost } from './client';
+import { ApiError, errorAction, NOT_A_DRIVER_CODE } from './errors';
 
 export interface DriverSession {
   id: string;
@@ -101,14 +102,22 @@ export interface IngestionResult {
   sessionOpen: boolean;
 }
 
-/** The licence number and its expiry are left out on purpose: no screen shows them, so they never reach the cache on disk. */
-export async function getDriverMe(): Promise<DriverMe> {
-  const { driver, ...rest } = await apiGet<DriverMe>('/portal/driver/me');
-  const { id, fullName, staffCode, ineligibleReason } = driver;
-  return { ...rest, driver: { id, fullName, staffCode, ineligibleReason } };
+/**
+ * Null without a driver profile (or without the licence): an answer, not a failure, so it can be cached. The licence number and
+ * its expiry are left out on purpose: no screen shows them, so they never reach the cache on disk.
+ */
+export async function getDriverMe(): Promise<DriverMe | null> {
+  try {
+    const { driver, ...rest } = await apiGet<DriverMe>('/portal/driver/me');
+    const { id, fullName, staffCode, ineligibleReason } = driver;
+    return { ...rest, driver: { id, fullName, staffCode, ineligibleReason } };
+  } catch (error) {
+    if (error instanceof ApiError && (error.errorCode === NOT_A_DRIVER_CODE || errorAction(error) === 'feature-denied')) return null;
+    throw error;
+  }
 }
 
-/** Today's trips, plus one still running from another day (it must be completed before anything else can start). */
+/** Today's trips, plus one of another day that can be started now or is still running (it must be completed before any start). */
 export const getDriverTrips = () => apiGet<DriverTrip[]>('/portal/driver/trips');
 
 const tripAction = (tripId: string, action: 'start' | 'complete', body?: object) =>

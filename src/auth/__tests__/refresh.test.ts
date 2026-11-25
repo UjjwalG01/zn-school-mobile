@@ -10,11 +10,13 @@ import { clearTokens, loadTokens, saveTokens } from '../tokenStore';
 
 const mockEvents: string[] = [];
 const mockStore = new Map<string, string>();
+// The keystore write, a named function so a test can make it refuse and then restore it.
+async function mockWrite(key: string, value: string): Promise<void> {
+  mockEvents.push(`save:${key}`);
+  mockStore.set(key, value);
+}
 jest.mock('expo-secure-store', () => ({
-  setItemAsync: jest.fn(async (key: string, value: string) => {
-    mockEvents.push(`save:${key}`);
-    mockStore.set(key, value);
-  }),
+  setItemAsync: jest.fn((key: string, value: string) => mockWrite(key, value)),
   getItemAsync: jest.fn(async (key: string) => mockStore.get(key) ?? null),
   deleteItemAsync: jest.fn(async (key: string) => void mockStore.delete(key)),
 }));
@@ -56,6 +58,7 @@ describe('refresh', () => {
   beforeEach(async () => {
     mockEvents.length = 0;
     mockStore.clear();
+    jest.mocked(SecureStore.setItemAsync).mockReset().mockImplementation(mockWrite);
     await clearTokens();
     await saveTokens({ accessToken: 'old', refreshToken: 'r1' });
     mockEvents.length = 0;
@@ -90,12 +93,10 @@ describe('refresh', () => {
 
     await apiGet('/a', { skipTenant: true });
 
-    const savedRefresh = mockEvents.indexOf('save:zn.refreshToken');
-    const savedAccess = mockEvents.indexOf('save:zn.accessToken');
+    const saved = mockEvents.indexOf('save:zn.tokens');
     const replay = mockEvents.indexOf('fetch:/a:Bearer new');
-    expect(savedRefresh).toBeGreaterThan(-1);
-    expect(savedAccess).toBeGreaterThan(savedRefresh);
-    expect(replay).toBeGreaterThan(savedAccess);
+    expect(saved).toBeGreaterThan(-1);
+    expect(replay).toBeGreaterThan(saved);
     expect(await loadTokens()).toEqual({ accessToken: 'new', refreshToken: 'r2' });
   });
 
@@ -150,7 +151,7 @@ describe('refresh', () => {
 
   it('ends the session once when no refresh token is stored (no refresh call)', async () => {
     serve(() => json(401, { message: 'expired' }));
-    mockStore.delete('zn.refreshToken');
+    mockStore.delete('zn.tokens');
 
     await expect(apiGet('/a', { skipTenant: true })).rejects.toMatchObject({ status: 401 });
 
@@ -184,5 +185,79 @@ describe('refresh', () => {
     serve(() => json(200, {}));
     await apiGet('/a', { skipTenant: true });
     expect(count('fetch:/identity/refresh')).toBe(0);
+  });
+
+  /** The keystore refuses every write. Request one rotates r1 to r2; request two (a 401 on the new token) rotates r2 to r3. */
+  async function rotateWhileKeystoreRefuses() {
+    jest.mocked(SecureStore.setItemAsync).mockRejectedValue(new Error('keystore'));
+    let refreshes = 0;
+    const fetchImpl = serve((path, bearer) => {
+      if (path === '/identity/refresh') {
+        refreshes += 1;
+        return refreshes === 1
+          ? json(200, { accessToken: 'new', refreshToken: 'r2' })
+          : json(200, { accessToken: 'new2', refreshToken: 'r3' });
+      }
+      return bearer === 'Bearer new2' || (path === '/a' && bearer === 'Bearer new') ? json(200, { ok: true }) : json(401, {});
+    });
+    expect(await apiGet('/a', { skipTenant: true })).toEqual({ ok: true });
+    expect(await apiGet('/b', { skipTenant: true })).toEqual({ ok: true });
+    return fetchImpl;
+  }
+
+  it('a keystore that refuses the rotated pair: the request succeeds, no sign-out, and the next refresh uses the NEW refresh token', async () => {
+    const fetchImpl = await rotateWhileKeystoreRefuses();
+
+    expect(unauthorized).not.toHaveBeenCalled();
+    const refreshBodies = fetchImpl.mock.calls
+      .filter(([url]) => url.endsWith('/identity/refresh'))
+      .map(([, init]) => init.body);
+    expect(refreshBodies).toEqual([JSON.stringify({ refreshToken: 'r1' }), JSON.stringify({ refreshToken: 'r2' })]);
+  });
+
+  it('the first request after the keystore recovers persists the pending pair', async () => {
+    await rotateWhileKeystoreRefuses();
+    jest.mocked(SecureStore.setItemAsync).mockImplementation(mockWrite);
+
+    await apiGet('/c', { skipTenant: true });
+
+    expect(JSON.parse(mockStore.get('zn.tokens') ?? 'null')).toEqual({ accessToken: 'new2', refreshToken: 'r3' });
+    expect(await loadTokens()).toEqual({ accessToken: 'new2', refreshToken: 'r3' });
+  });
+
+  it('a sign-out while /identity/refresh is in flight: the request fails, no unauthorized, nothing is stored', async () => {
+    let answer!: (response: Response) => void;
+    serve((path) =>
+      path === '/identity/refresh'
+        ? new Promise<Response>((resolve) => {
+            answer = resolve;
+          })
+        : json(401, { message: 'expired' }),
+    );
+    const request = apiGet('/a', { skipTenant: true }).catch((e: unknown) => e);
+    while (count('fetch:/identity/refresh') === 0) await new Promise((resolve) => setTimeout(resolve, 0));
+
+    await clearTokens();
+    answer(json(200, { accessToken: 'new', refreshToken: 'r2' }));
+
+    const error = await request;
+    expect((error as Error).message).toMatch(/session changed/);
+    expect(unauthorized).not.toHaveBeenCalled();
+    expect(count('save:')).toBe(0);
+    expect(mockStore.has('zn.tokens')).toBe(false);
+    expect(await loadTokens()).toBeNull();
+  });
+
+  it('a keystore read that fails only for the check after the answer: the request still succeeds and the pair is stored', async () => {
+    serve((path, bearer) => {
+      if (path === '/identity/refresh') {
+        jest.mocked(SecureStore.getItemAsync).mockRejectedValueOnce(new Error('locked'));
+        return json(200, { accessToken: 'new', refreshToken: 'r2' });
+      }
+      return bearer === 'Bearer new' ? json(200, { ok: true }) : json(401, {});
+    });
+
+    expect(await apiGet('/a', { skipTenant: true })).toEqual({ ok: true });
+    expect(JSON.parse(mockStore.get('zn.tokens') ?? 'null')).toEqual({ accessToken: 'new', refreshToken: 'r2' });
   });
 });

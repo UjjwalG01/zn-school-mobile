@@ -96,9 +96,6 @@ export const ne: Record<MessageKey, string> = {
   'shell.driver': 'चालक',
   'shell.home': 'गृहपृष्ठ',
   'driver.trips.title': 'यात्राहरू',
-  'driver.notADriver.title': 'चालकको रूपमा दर्ता छैन',
-  'driver.notADriver.body':
-    'यो विद्यालयमा तपाईंको खाताको चालक अभिलेख छैन। चालकको रूपमा दर्ता गर्न विद्यालय कार्यालयलाई भन्नुहोस्।',
   'driver.ineligible': 'तपाईं आज सवारी चलाउन सक्नुहुन्न: {reason}',
 
   'guardian.home.title': 'तपाईंका बच्चाहरू',

@@ -4,10 +4,17 @@ import type { ReactNode } from 'react';
 
 import { ApiError, NETWORK_ERROR_CODE } from '../../../api/errors';
 import { type DriverMe, getDriverMe } from '../../../api/driver';
+import { driverMeKey } from '../../../auth/queries';
 import { resetSessionForTests, selectTenant } from '../../../auth/session';
 import DriverHomeScreen from '../DriverHomeScreen';
-import { driverMeKey } from '../queries';
 
+const mockRedirect = jest.fn();
+jest.mock('expo-router', () => ({
+  Redirect: ({ href }: { href: string }) => {
+    mockRedirect(href);
+    return null;
+  },
+}));
 jest.mock('../../../api/driver');
 
 const ME: DriverMe = {
@@ -58,21 +65,19 @@ describe('driver home', () => {
     expect(screen.getByText('Ram Thapa')).toBeTruthy();
   });
 
-  it('says "not set up as a driver" on 403 TRANSPORT_NOT_A_DRIVER', async () => {
-    jest.mocked(getDriverMe).mockRejectedValue(new ApiError(403, 'No driver', 'TRANSPORT_NOT_A_DRIVER'));
+  it('redirects to the resolve gate when there is no driver profile (null)', async () => {
+    jest.mocked(getDriverMe).mockResolvedValue(null);
     await render(<DriverHomeScreen />, { wrapper });
 
-    await waitFor(() => expect(screen.getByText('Not set up as a driver')).toBeTruthy());
-    expect(screen.queryByText('Ram Thapa')).toBeNull();
+    await waitFor(() => expect(mockRedirect).toHaveBeenCalledWith('/resolve'));
   });
 
-  it('still says "not set up as a driver", not the cached profile, when a refresh gets that answer', async () => {
+  it('redirects, not the cached profile, when a refresh finds no profile', async () => {
     client.setQueryData(driverMeKey('t1'), ME, { updatedAt: Date.now() - 2 * 24 * 60 * 60 * 1000 });
-    jest.mocked(getDriverMe).mockRejectedValue(new ApiError(403, 'No driver', 'TRANSPORT_NOT_A_DRIVER'));
+    jest.mocked(getDriverMe).mockResolvedValue(null);
     await render(<DriverHomeScreen />, { wrapper });
 
-    await waitFor(() => expect(getDriverMe).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByText('Not set up as a driver')).toBeTruthy());
+    await waitFor(() => expect(mockRedirect).toHaveBeenCalledWith('/resolve'));
     expect(screen.queryByText('Ram Thapa')).toBeNull();
   });
 

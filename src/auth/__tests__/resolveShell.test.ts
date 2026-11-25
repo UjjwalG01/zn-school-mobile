@@ -1,5 +1,5 @@
 import type { School } from '../../api/types/tenancy';
-import { pickShell, pickTenant, resolveShells } from '../resolveShell';
+import { mayDrive, pickShell, pickTenant, resolveShells } from '../resolveShell';
 
 const perms = (keys: string[], all = false) => ({ all, keys });
 const school = (tenantId: string): School => ({
@@ -8,8 +8,8 @@ const school = (tenantId: string): School => ({
   status: 'active',
   license: { status: 'active', tierName: null, validUntil: null, expiringSoon: false, modules: [] },
 });
-const shellsOf = (keys: string[], all = false, licenseModules: string[] = []) =>
-  resolveShells({ permissions: perms(keys, all), licenseModules });
+const shellsOf = (keys: string[], all = false, driver = false) =>
+  resolveShells({ permissions: perms(keys, all), driver });
 
 describe('resolveShells (ARCHITECTURE §3)', () => {
   it('teacher shell for attendance.mark or exam_result.save', () => {
@@ -37,22 +37,38 @@ describe('resolveShells (ARCHITECTURE §3)', () => {
     expect(shellsOf(['finance.payment.create', 'finance.invoice.read'])).toEqual([]);
   });
 
-  it('driver shell for transport.trip.operate when the school licenses transport', () => {
-    expect(shellsOf(['transport.trip.operate'], false, ['transport'])).toEqual(['driver']);
+  it('driver shell when the login has a driver profile', () => {
+    expect(shellsOf(['transport.trip.operate'], false, true)).toEqual(['driver']);
   });
 
-  it('no driver shell without the transport licence', () => {
-    expect(shellsOf(['transport.trip.operate'], false, [])).toEqual([]);
-  });
-
-  it('never a driver shell for a platform admin (all: true)', () => {
-    expect(shellsOf(['transport.trip.operate'], true, ['transport'])).not.toContain('driver');
+  it('no driver shell without a driver profile, even with the key', () => {
+    expect(shellsOf(['transport.trip.operate'], false, false)).toEqual([]);
   });
 
   it('teacher, guardian and driver in that order when a user holds all three', () => {
-    expect(
-      shellsOf(['attendance.mark', 'portal.student.read', 'transport.trip.operate'], false, ['transport']),
-    ).toEqual(['teacher', 'guardian', 'driver']);
+    expect(shellsOf(['attendance.mark', 'portal.student.read', 'transport.trip.operate'], false, true)).toEqual([
+      'teacher',
+      'guardian',
+      'driver',
+    ]);
+  });
+});
+
+describe('mayDrive (ask the server for a driver profile only when it can exist)', () => {
+  it('true with the key and the transport licence', () => {
+    expect(mayDrive(perms(['transport.trip.operate']), ['transport'])).toBe(true);
+  });
+
+  it('false without the transport licence', () => {
+    expect(mayDrive(perms(['transport.trip.operate']), [])).toBe(false);
+  });
+
+  it('false for a platform admin (all: true)', () => {
+    expect(mayDrive(perms(['transport.trip.operate'], true), ['transport'])).toBe(false);
+  });
+
+  it('false without the driver key', () => {
+    expect(mayDrive(perms(['attendance.mark']), ['transport'])).toBe(false);
   });
 });
 

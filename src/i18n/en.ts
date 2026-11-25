@@ -94,9 +94,6 @@ export const en = {
   'shell.placeholder': 'Features for this area are coming soon.',
 
   'driver.trips.title': 'Trips',
-  'driver.notADriver.title': 'Not set up as a driver',
-  'driver.notADriver.body':
-    'This school has no driver record for your account. Ask your school office to set you up as a driver.',
   'driver.ineligible': 'You cannot drive today: {reason}',
 
   'guardian.home.title': 'Your children',

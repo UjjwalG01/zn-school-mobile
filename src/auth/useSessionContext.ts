@@ -5,8 +5,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
-import { useMe, useMyPermissions, useMySchools } from './queries';
-import { pickShell, pickTenant, resolveShells } from './resolveShell';
+import { useDriverMe, useMe, useMyPermissions, useMySchools } from './queries';
+import { mayDrive, pickShell, pickTenant, resolveShells } from './resolveShell';
 import { chooseSchool, forgetSchool } from './schoolActions';
 import { type SchoolBlock, setShells, useSession } from './session';
 import type { Shell } from './tenantStore';
@@ -42,9 +42,12 @@ export function useSessionContext(): ContextState {
 
   const permissions = useMyPermissions(tenantId, session.blocked === null);
   const licenseModules = schools.data?.find((school) => school.tenantId === tenantId)?.license.modules ?? [];
-  const available = permissions.data
-    ? resolveShells({ permissions: permissions.data, licenseModules })
-    : null;
+  const askDriver = permissions.data !== undefined && mayDrive(permissions.data, licenseModules);
+  const driverMe = useDriverMe(tenantId, askDriver && session.blocked === null);
+  // Not known (offline, 5xx): a driver keeps the shell they were in, nobody else gets it.
+  const driver = askDriver && (driverMe.isError && driverMe.data === undefined ? session.shell === 'driver' : Boolean(driverMe.data));
+  const available =
+    permissions.data && !(askDriver && driverMe.isPending) ? resolveShells({ permissions: permissions.data, driver }) : null;
   const shell = available ? pickShell(available, session.shell) : null;
   const availableKey = available?.join(',') ?? null;
 
@@ -69,7 +72,11 @@ export function useSessionContext(): ContextState {
       ? { kind: 'error', error: permissions.error, retry: () => void permissions.refetch() }
       : { kind: 'loading' };
   }
-  if (available?.length === 0) return { kind: 'web-only' };
+  if (available?.length === 0) {
+    return askDriver && driverMe.isError && driverMe.data === undefined
+      ? { kind: 'error', error: driverMe.error, retry: () => void driverMe.refetch() }
+      : { kind: 'web-only' };
+  }
   if (shell === null || shell !== session.shell) return { kind: 'loading' }; // store sync pending
   return { kind: 'ready', shell };
 }
