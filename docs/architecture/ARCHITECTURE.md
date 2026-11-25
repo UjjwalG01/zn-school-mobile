@@ -65,9 +65,9 @@ login → GET /identity/me
                           user holds attendance.mark / exam_result.save (the exact rule is confirmed
                           in the WP-2/WP-3 ADR; the app treats it as a UX hint, the backend decides)
            guardian shell if user holds the guardian-audience role (B4)
-           driver shell   if the permission keys contain transport.trip.operate (not `all`) and the school's
-                          licence lists `transport`; last in the order. A holder without a driver profile
-                          (a school administrator) sees "not set up as a driver" (403 TRANSPORT_NOT_A_DRIVER)
+           driver shell   if the login has a driver profile (GET /portal/driver/me; null without one). Asked only
+                          when the permission keys contain transport.trip.operate (not `all`) and the school's
+                          licence lists `transport`. Last in the order. The key alone opens nothing
            several → shell switcher in the header (opens the next one)
            none (e.g. accountant only) → "use the web app" screen
 ```

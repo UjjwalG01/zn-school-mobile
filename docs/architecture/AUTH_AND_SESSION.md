@@ -83,7 +83,10 @@ M1 must not ship to real users before B1.
   the app does nothing while closed).
 - Reactive: on 401 from any non-auth endpoint, refresh once (single-flight), replay the request
   once; a second 401 → logout.
-- `POST /identity/refresh { refreshToken }` → new pair; **persist before use**.
+- `POST /identity/refresh { refreshToken }` → new pair; **persist before use** (one entry for both tokens). If the
+  keystore refuses, the session goes on from memory and the save is retried before each request. If the app is killed before a
+  save succeeds, or the answer of the refresh is lost, the server's reuse detection signs the device out (backend proposal
+  `refresh-rotation-recovery-proposal.md`).
 - Refresh 401 → full logout (session expired, revoked, password changed elsewhere, or user
   suspended).
 

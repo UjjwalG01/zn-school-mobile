@@ -8,8 +8,8 @@ access: Read
 
 ## Status
 
-**In progress, 2026-11-25.** Decisions answered (§7). BT1, BT2 and BT3 done. **Step 5.1 is built and unit-tested, not run on a phone (§8).**
-The protected documents of §6 were changed on the owner's word (2026-11-25); `app.config.ts` goes with step 5.2. Backend contract: ADR-0098, ADR-0099, ADR-0100 and `apps/api/src/transport/` in the backend repo (Phases 3 and 4,
+**In progress, 2026-11-25.** Decisions answered (§7). BT1, BT2 and BT3 done. **Steps 5.1 (§8) and 5.2 and the three fixes of §10 are built and unit-tested, not run on a phone.**
+The protected documents of §6 were changed on the owner's word (2026-11-25); steps 5.3 to 5.6 are not started. Backend contract: ADR-0098, ADR-0099, ADR-0100 and `apps/api/src/transport/` in the backend repo (Phases 3 and 4,
 committed 2026-11-25). Packages approved by the owner 2026-11-23: `expo-location`, `expo-task-manager`, `react-native-webview`,
 `expo-notifications`.
 
@@ -187,7 +187,7 @@ Tests are written and run by Haiku, reviewed and mutation-checked by the main se
 `.claude/rules/mobile-frontend.md` §8 (the guardian tabs already sit outside the registry; the driver's would too);
 `docs/architecture/ARCHITECTURE.md` §3 and §6; `docs/backend/BACKEND_PREREQUISITES.md` (BT1 to BT5); `docs/project/roadmap.md`.
 Diffs shown 2026-11-25. **Applied on the owner's word the same day:** all documents (also `ARCHITECTURE.md` §4). The `app.config.ts`
-diff (`transport-driver-app-config.patch`) goes with step 5.2, because the plugin needs the package.
+diff was applied with step 5.2.
 
 Not protected: `API_CONTRACT.md`, `DATA_ACCESS.md`, `project-status.md`. `eas.json` needs no change.
 
@@ -212,7 +212,7 @@ All answered by the owner on 2026-11-25 **as recommended**; step 5.1 may start.
 |---|---|
 | Shell (M1) | `driver` in `tenantStore`, `resolveShell` (key `transport.trip.operate`, not `all`, licence `transport`; last in the order), `resolve.tsx`, `app/driver/` (tabs Trips and Profile). `features/types.ts` is unchanged: like the guardian's, the driver tabs sit outside the feature registry |
 | F1 | `ShellSwitcher` opens the next shell in order |
-| F2 | `TRANSPORT_NOT_A_DRIVER` no longer raises `forbidden`, so the school's cache stays. The Trips tab says "Not set up as a driver" |
+| F2 | `TRANSPORT_NOT_A_DRIVER` no longer raises `forbidden`, so the school's cache stays. The "not set up" text was replaced by §10.2 |
 | F3 | Tokens stored `AFTER_FIRST_UNLOCK`; a keystore that cannot be read keeps the session. iOS keeps the old setting on an entry stored before this, until the next sign-in |
 | Typed API | `src/api/driver.ts`, all eight calls. The licence number and expiry are left out (never shown, so never cached on disk) |
 | Texts | `shell.driver`, `driver.*` in en and ne (the Nepali has had no native review) |
@@ -223,15 +223,11 @@ Checks (2026-11-25): 106 suites, 905 tests (33 new, written by Haiku, reviewed, 
 
 Decision 4b (refuse sign-out and school switch while tracking) is built with 5.3 and 5.4: nothing tracks yet.
 
-Known gaps:
-- A refresh whose **new** token pair cannot be saved still signs the driver out (existing rule: the old pair is already rotated away).
-- A role with `transport.trip.operate` but no teacher or guardian key, and no driver profile, opens on "Not set up as a driver" instead of "Use the web app".
-- A school administrator of a licensed school sees one more shell in the switcher (it says they are not a driver).
-- A trip that starts just after midnight is listed only from midnight, although `startAllowedFrom` is up to 60 minutes earlier (backend: the list is by service date).
+The known gaps of this step (token save failure, driver key without a profile, trips after midnight) were fixed the same day: §10.
 
 # 9. Phone test stack (BT3, 2026-11-25)
 
-API `http://192.168.1.65:3411` (container `zn-mobile-test-api`, image `zn-school-api:mobile-test-20261125`, database
+API `http://192.168.1.65:3411` (container `zn-mobile-test-api`, image `zn-school-api:mobile-test-20261125b`, database
 `zn_school_mobile_test`, 291 migrations). School "portal-teacher school" is licensed for Transport: Bus 1 and Bus 2, route PH-R1 with
 three stops, trips to 2026-12-08 (05:00, 12:00 and 17:00 for driver one; all day for driver two), working hours on. Password as the
 other phone accounts (`TEACHER_APP_PLAN.md` §6.2).
@@ -240,9 +236,48 @@ other phone accounts (`TEACHER_APP_PLAN.md` §6.2).
 |---|---|
 | `phone.driver@example.com` | Driver shell only; today's trips |
 | `phone.driver2@example.com` | Teacher and driver shells |
-| `phone.notdriver@example.com` | Driver shell, "Not set up as a driver" |
+| `phone.notdriver@example.com` | "Use the web app" (no driver profile) |
 | `phone.default@example.com` | Teacher only, no driver shell |
 
 Run over HTTP on 2026-11-25: `GET /portal/driver/me` and `/trips` 200 for both drivers, 403 `TRANSPORT_NOT_A_DRIVER` without a profile, 403
 `HTTP_FORBIDDEN` without the key; `my-schools` lists `transport`. The other six calls were not made there (step 5.5). The stop
 coordinates are placeholders (27.700 to 27.718, 85.300): move them in the web app before testing arrivals.
+
+# 10. Fixes asked by the owner on 2026-11-25 (after 5.1)
+
+## 10.1 A token that cannot be saved no longer signs the driver out
+
+- Both tokens are one SecureStore entry (`zn.tokens`). The two old entries are still read, and deleted at the next save or sign-out, so nobody is signed out by the update.
+- Login still needs a successful save. After a refresh the state changes once the save succeeded; if the keystore refuses, the session goes on from memory, the save is tried again at once and then before each request, and the next refresh uses the new token.
+- A sign-out during a refresh or a slow save wins: nothing comes back (writes run one at a time).
+- **Not solved on the phone:** the app killed before a save succeeds, and a refresh whose answer is lost in the network. Both end in the server's reuse detection, so the driver is signed out at the next refresh. They need a server decision: backend `docs/project/bus-tracking/refresh-rotation-recovery-proposal.md` (RR-1 to RR-4, Proposed).
+
+## 10.2 The driver profile decides the shell, not the key
+
+| Condition | Result |
+|---|---|
+| Key, licence and a driver profile | Driver app (with a teacher or guardian shell too: the switcher) |
+| Key, no driver profile | Other shells if any, otherwise "Use the web app" |
+| No licence, no key, or a platform admin | The profile is not even asked for |
+| Profile cannot be read (offline, 5xx) | A driver keeps the driver shell; other shells open as usual; with no other shell: the error screen with Retry |
+| Profile taken away while in the driver shell | Back to the resolution, then as above |
+
+`getDriverMe` answers null without a profile; it is read once when the app opens a school and cached for 5 minutes. A school
+administrator no longer sees a driver shell.
+
+## 10.3 Trips around midnight (backend)
+
+`GET /portal/driver/trips` without a date also lists a scheduled trip of any day whose start window is open now (planned start minus 60
+minutes, until the planned end): the rule of Start itself. The vehicles of such trips may also open working hours.
+
+## 10.4 Step 5.2 as built
+
+- `expo-location` and `expo-task-manager` ~57.0.24 (approved 2026-11-23). Root `index.ts` is the entry; the location task is imported there in 5.3.
+- `app.config.ts`: the location plugin (foreground service) and `POST_NOTIFICATIONS`. Read from the generated Android manifest: fine and coarse location, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION`, `POST_NOTIFICATIONS`; **no `ACCESS_BACKGROUND_LOCATION`**. iOS: `expo-task-manager` adds the `fetch` background mode; nothing else.
+- `expo-doctor`: two checks fail, six Expo packages are one patch behind (expo, expo-constants, expo-dev-client, expo-linking, expo-router, expo-sharing). They were behind before; not upgraded here. The other failing check was not read.
+- **The current development build cannot load this code** once the task is imported: a new EAS build is needed before 5.3 runs on a phone.
+
+Checks: 106 suites, 937 tests (the new ones written by Haiku, reviewed, the full suite re-run by the main session); 32 mutations, all caught (three survived first and got tests); typecheck clean; lint 0 errors and the 3 old warnings; the Android bundle exports.
+
+Protected documents changed on the owner's word (2026-11-25): `.claude/rules/security.md` §1 and §2, `AUTH_AND_SESSION.md` §5,
+`ARCHITECTURE.md` §3.

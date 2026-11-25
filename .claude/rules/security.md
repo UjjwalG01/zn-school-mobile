@@ -4,15 +4,18 @@
 
 - Access and refresh tokens live **only** in `expo-secure-store`.
 - Never in AsyncStorage, the query cache, logs, crash reports, analytics or deep links.
+- Both tokens are one SecureStore entry, so a write can never leave half of a pair.
 - The access token may be held in memory as well; the refresh token is read from SecureStore when
-  needed.
+  needed. Exception: a rotated pair the keystore refused (§2).
 
 ---
 
 ## 2. Refresh
 
 - One refresh in flight at a time (single-flight lock); queued requests wait for it.
-- Refresh tokens rotate on every refresh — always persist the new pair before using it.
+- Refresh tokens rotate on every refresh — always persist the new pair before using it. If the keystore refuses it,
+  keep the session from memory and retry the save (at once, then before each request): the old pair is already
+  spent on the server, so dropping the new one would sign the person out. A storage failure alone never ends a session.
 - A 401 from `/identity/refresh` = session over → full local logout (§4).
 
 ---
