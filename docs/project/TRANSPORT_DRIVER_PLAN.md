@@ -1,0 +1,248 @@
+---
+description: Audit of the mobile repo for the bus driver app (Transport Phase 5) and the plan to build it.
+purpose: Say what exists, what is missing and what must be decided before any driver code is written.
+access: Read
+---
+
+# Transport Driver App — Audit and Plan (Transport Phase 5)
+
+## Status
+
+**In progress, 2026-11-25.** Decisions answered (§7). BT1, BT2 and BT3 done. **Step 5.1 is built and unit-tested, not run on a phone (§8).**
+The protected documents of §6 were changed on the owner's word (2026-11-25); `app.config.ts` goes with step 5.2. Backend contract: ADR-0098, ADR-0099, ADR-0100 and `apps/api/src/transport/` in the backend repo (Phases 3 and 4,
+committed 2026-11-25). Packages approved by the owner 2026-11-23: `expo-location`, `expo-task-manager`, `react-native-webview`,
+`expo-notifications`.
+
+Evidence labels: **Run** = executed on 2026-11-25; **Static** = read in the code; **Docs** = Expo SDK 57 documentation, or the
+`expo-location` source on Expo's `main` branch (which may differ from the SDK 57 release); **Unverified** = needs a phone.
+
+---
+
+# 1. State of the repo (Run, 2026-11-25)
+
+| Check | Result |
+|---|---|
+| Branch | `main`, clean |
+| `pnpm lint` | 0 errors, 3 old warnings (`CurvedHeader`, `ToastHost`, `MonthGrid`: unused names) |
+| `pnpm typecheck` | clean |
+| `pnpm test` | 99 of 100 suites, 854 tests passed; the other suite (`TeacherStudentScreen`) did not start (Windows `EPERM` on the Jest cache) and passed 18/18 when run alone |
+| Phone | nothing in this plan has run on a phone |
+
+## 1.1 Remaining work elsewhere in the app (not part of this plan)
+
+| Area | Remaining |
+|---|---|
+| Date and calendar | Phase 1 built; Phases 2 to 6 not started; B22 and checks C-D1 to C-D3 open |
+| Guardian | Built; the phone run on `guardian-phone-run-sheet.md` is not recorded here |
+| Push | No registration: `expo-notifications` is not installed, `POST /portal/devices` is never called (Transport Phase 6) |
+| Session | Biometric unlock and change password not built; the Nepali text has had no native review |
+| Release | Signing, crash reporting, minimum OS and staging builds open (`V1_DELIVERY_PLAN.md` P4.x) |
+| Stale documents | `project-status.md` says login does not send `clientType: 'mobile'`; `src/api/identity.ts` does. `API_CONTRACT.md` and `roadmap.md` know nothing of Transport |
+
+---
+
+# 2. Audit: what the driver app needs
+
+## 2.1 Exists and is reused (Static)
+
+| Need | Reuse |
+|---|---|
+| Login by phone or e-mail, 7-day mobile session, activation by code | `api/identity.ts`, `app/(auth)/*` |
+| HTTP, refresh, error mapping | `api/client.ts`, `api/errors.ts` |
+| School choice, cache isolation | `auth/session.ts`, `schoolActions.ts`, `queryKeys.ts` |
+| Screens | `Screen`, `Card`, `Button`, `Banner`, `StatusBadge`, `SelectField`, `QueryState`, `OfflineBanner`, `ProfileScreen` |
+| UUID, storage, phone name | `lib/uuid.ts`, AsyncStorage, `Constants.deviceName` (`expo-constants`); no `expo-device` |
+| Notification bell | `NotificationBell`; an unknown type already lists as "other" |
+
+## 2.2 Missing
+
+| # | Missing | Where |
+|---|---|---|
+| M1 | A `driver` shell: type, stored value, resolution, redirect, switcher label, audience | `tenantStore`, `resolveShell`, `resolve.tsx`, `ShellSwitcher`, `features/types.ts`, `i18n` |
+| M2 | `app/driver/*` screens, typed `/portal/driver/*` requests | new |
+| M3 | Location task, queue, uploader, start/stop control | new |
+| M4 | `expo-location`, `expo-task-manager`, their app config, and a new development build (native code: the current build cannot load them) | `package.json`, `app.config.ts` (protected) |
+| M5 | Written exceptions for "no polling" and "no offline writes before M6" (ADR-0099 D8) | `.claude/rules/api-and-data.md` §4, §6; `ARCHITECTURE.md` §6 (protected); `DATA_ACCESS.md` |
+| M6 | Transport in the test stack: `zn_school_mobile_test` has 252 migrations, `zn_school_test` 291; container `zn-mobile-test-api` is stopped and its image is from 2026-10-31 | backend repo / Docker |
+| M7 | `docs/api/ENDPOINTS.md` in the backend repo has no Transport section, and this repo may call only what it documents | backend repo |
+
+## 2.3 Defects and traps found
+
+| # | Finding | Evidence | Fix |
+|---|---|---|---|
+| F1 | **`ShellSwitcher` can reach only two shells.** It picks the first other shell, so with three the third is never offered | Static | Offer the next shell in order |
+| F2 | **Opening the driver shell without a driver profile wipes the school's cache.** `403 TRANSPORT_NOT_A_DRIVER` raises `forbidden`, which drops the school's cached queries. `tenant_admin` holds `transport.trip.operate`, so every school admin hits it | Static | Add the code to the client's exclusions; the driver shell comes last in the order; a "not set up as a driver" screen |
+| F3 | **iOS: a refresh on a locked phone signs the driver out.** Tokens are stored with SecureStore's default `WHEN_UNLOCKED`; `refresh()` turns a failed keystore read into "session over", which logs out. A trip longer than the 15-minute access token would trigger it. Existing code, latent today because nothing runs in the background | Static + Docs; not reproduced | `AFTER_FIRST_UNLOCK` for both tokens; a failed read becomes an unknown outcome (keep the session). Android is not affected |
+| F4 | **A background start has no session.** The root layout calls `restoreSession()`; a headless start mounts no view (Docs), so `tenantId` is null and every upload fails | Static + Docs | The task calls `restoreSession()` while the status is `booting` |
+| F5 | **The task must be defined at global scope.** Route modules load when views mount, so a task defined in a layout may be missing in a headless start | Docs + Unverified | New root `index.ts`: import the task, then `expo-router/entry`; `package.json` `main` points to it |
+| F6 | **A bus that stands still would be reported as silent.** The server's `gpsMinDistanceMeters` (25) passed to the OS as `distanceInterval` yields no fixes while standing; after 60 s the status is weak, after 300 s offline and administrators are alerted | Static | Ask the OS by time only; the app keeps a fix when it moved far enough **or** 30 s passed |
+| F7 | **A trip that runs past midnight, or was never completed, locks the driver out.** `GET /portal/driver/trips` lists today's trips only, yet a running trip of any day blocks every start with "complete it first", and the app has no way to find it | Static (backend) | Backend request BT1 |
+| F8 | **One bad batch can block the queue.** A 400 or 404 for a batch will never succeed | Static | Drop that batch and count it; keep it only for network, 429 and 5xx |
+| F9 | `logout()` and a school switch know nothing of tracking: capture would go on, and points of one school could be sent while another is selected | Static | §4.5 |
+
+---
+
+# 3. Backend requests (the backend repo, each on the owner's word)
+
+| # | Request | Blocks |
+|---|---|---|
+| **BT1** (built 2026-11-25) | Without a `date`, `GET /portal/driver/trips` also returns the driver's running trips of earlier days (F7) | Phase 5 |
+| **BT2** (written 2026-11-25, §7i) | Transport section in `docs/api/ENDPOINTS.md` (at least `/portal/driver/*`) (M7) | Phase 5 |
+| **BT3** (done 2026-11-25, §9) | Test stack: migrate `zn_school_mobile_test`, rebuild the image, license Transport, add a driver, vehicle, route and trips (M6) | Phone run |
+| BT4 | `me.gps` also returns `staleWeakSeconds`, so the 30 s heartbeat (F6) can follow a school that sets less than 30 | Optional |
+| BT5 | A notification to the driver when an administrator switches tracking on again | Optional, with push in Phase 6 |
+
+Built on 2026-11-25 as P4-1: `POST /transport/trips/:id/tracking` opens a new session; the phone sees it in `me.openSession`.
+
+---
+
+# 4. Design
+
+## 4.1 Platform
+
+**Android first.** `startLocationUpdatesAsync` with a foreground service needs only while-in-use permission on Android, not
+`ACCESS_BACKGROUND_LOCATION`, and can start only while the app is open (Docs, source on `main`). So:
+
+- no background-location permission and no Play Store background-location declaration;
+- tracking starts from a tap, goes on with the screen off, and stops if Android or the driver kills the app. The app resumes it at
+  the next opening from `me.openSession`;
+- iOS needs "Always" permission, `UIBackgroundModes` and F3. The code stays portable; the iOS switches stay off until asked.
+
+`app.config.ts`: the `expo-location` plugin with `isAndroidForegroundServiceEnabled: true`, plus `POST_NOTIFICATIONS` (asked with
+React Native's `PermissionsAndroid`) so Android 13 and later shows the tracking notification (ADR-0099 D9).
+
+Expo Go cannot run this; it needs a development build. `react-native-webview` is not installed in this phase: a driver is sent no
+stop coordinates (ADR-0100 D4), so there is nothing to map.
+
+## 4.2 Shell
+
+`driver` when the permission **keys** contain `transport.trip.operate` (not `all`: a platform admin is refused) and the school's
+licence lists `transport`. Order: teacher, guardian, driver. Tabs like the guardian's: Trips, Working hours (only when the school
+allows it), Profile (the shared screen).
+
+## 4.3 Screens
+
+| Route | Content |
+|---|---|
+| `app/driver/index` | Today's trips, the tracking banner, "Start" from `startAllowedFrom` |
+| `app/driver/trip/[id]` | Stops with planned and arrival times; Start, Complete (both confirm); while running: last fix, last upload, points waiting, points dropped |
+| `app/driver/working-hours` | Vehicle choice from `me.vehicles`, start, end, expiry time |
+| `app/driver/profile` | The shared Profile |
+
+The planned `active` screen is dropped: a running trip is the trip screen plus the banner on every driver screen. States that must
+have words: not a driver, not eligible (`ineligibleReason`), location denied, location services off, precise location off, offline,
+**trip running but tracking off** (session ended or expired: "ask your school office to switch tracking on"), and wrong phone time
+(fixes refused as `future`).
+
+Before the first start, one screen says what is recorded, when, who sees it, and how it stops (ADR-0099 D9).
+
+## 4.4 GPS (`src/features/driver/gps/`)
+
+| File | Rule |
+|---|---|
+| `task.ts` | `defineTask`; restores the session (F4), thins the fixes (F6), queues them, uploads |
+| `queue.ts` | **One AsyncStorage key per point** (`gpsq:<tenantId>:<sessionId>:<sequence>`): the task and the uploader never rewrite the same value, so nothing is lost in a race. Cap 2,000 points or 6 h; oldest dropped and counted |
+| `uploader.ts` | Single flight, oldest first, batches of 100, one session per batch. A 200 removes the whole batch, refused points included. Network, 429, 5xx: keep, next try 5 s → 2 min later. 400, 404: drop and count (F8). 401 or 403: keep, stop trying until the app is opened |
+| `controller.ts` | Start and stop the OS updates from `me.gps`; resume; follow `me` at app start, foreground and pull-to-refresh |
+
+- `sequence` = `Date.now() * 100 + i`: increasing across restarts without a stored counter. `capturedAt` is the fix's own time.
+- No upload timer: each new fix triggers the next try, when its backoff is over. A standing bus still gives a fix every 30 s.
+- 10 s fixes give 6 requests a minute; the server allows 30.
+- `sessionOpen: false` stops capture; the queue of that session drains for up to 24 h (ADR-0099 D5).
+- `batteryPct` is not sent: `expo-battery` is not an approved package and the field is optional.
+- Starting, completing and working hours stay online-only. The server makes repeats safe, so a lost answer is retried by the driver.
+
+## 4.5 Leaving
+
+| Event | Rule |
+|---|---|
+| Sign out, switch school or shell while tracking | Refused with a message: complete the trip or end working hours first. Switching shell is allowed (tracking and its notification go on) |
+| Sign out with unsent points | One upload try, then a confirm that names the number; the queue is wiped |
+| Session expired (forced) | Capture stops; the queue stays, because the server accepts it for 24 h only from the same driver; another driver's upload is a 404 and is dropped (F8) |
+| School no longer selected | The uploader sends only points whose `tenantId` is the selected school |
+
+---
+
+# 5. Steps and acceptance
+
+| Step | Builds | Done when |
+|---|---|---|
+| 5.0 | Answers to §7; BT1, BT2; protected-file diffs approved | Owner |
+| 5.1 | F1, F2, F3, shell (M1), typed API, `driver` i18n en/ne | Unit tests; three-shell switching; a 403 not-a-driver keeps the cache |
+| 5.2 | Packages, `app.config.ts`, `index.ts`; new development build | `expo-doctor`, Android bundle exports. The EAS build is the owner's |
+| 5.3 | `queue`, `uploader`, `task`, `controller` | Unit tests: cap and age drop, ack clearing, backoff, 400/404 drop, two sessions never in one batch, school mismatch not sent, headless restore, `sessionOpen: false`, standing heartbeat, wipe on sign-out |
+| 5.4 | Screens, disclosure, states, §4.5 | Screen tests; driver isolation test (no staff, teacher or guardian route), like `guardian/__tests__/isolation.test.ts` |
+| 5.5 | Contract check against the test API over HTTP (BT3) | Every `/portal/driver/*` call recorded with request and answer |
+| 5.6 | Run sheet for the phone | The owner runs it; nothing is claimed as working on a phone before that |
+
+Run sheet must include: screen off 20 min; standing 10 min; airplane mode 15 min then drain; app swiped away; phone restart; token
+refresh during a trip; an administrator ending tracking and switching it on again; sign-out refused while tracking; location
+permission withdrawn mid-trip; a battery-saver phone (Xiaomi, Oppo, Vivo kill services).
+
+Tests are written and run by Haiku, reviewed and mutation-checked by the main session, as in the backend phases.
+
+# 6. Protected files to change (diffs shown first)
+
+`app.config.ts` (plugin, permission); `CLAUDE.md` §1 and §5 (drivers; the GPS exception); `.claude/rules/api-and-data.md` §4 and §6;
+`.claude/rules/mobile-frontend.md` §8 (the guardian tabs already sit outside the registry; the driver's would too);
+`docs/architecture/ARCHITECTURE.md` §3 and §6; `docs/backend/BACKEND_PREREQUISITES.md` (BT1 to BT5); `docs/project/roadmap.md`.
+Diffs shown 2026-11-25. **Applied on the owner's word the same day:** all documents (also `ARCHITECTURE.md` §4). The `app.config.ts`
+diff (`transport-driver-app-config.patch`) goes with step 5.2, because the plugin needs the package.
+
+Not protected: `API_CONTRACT.md`, `DATA_ACCESS.md`, `project-status.md`. `eas.json` needs no change.
+
+# 7. Decisions
+
+All answered by the owner on 2026-11-25 **as recommended**; step 5.1 may start.
+
+| # | Question | Answer |
+|---|---|---|
+| P5-1 | Android only for the first driver release? | Yes |
+| P5-2 | Foreground service without background-location permission: tracking stops if the app is killed, until it is opened again | Yes |
+| P5-3 | Build BT1 and BT2 in the backend repo first? | Yes |
+| P5-4 | May the protected files of §6 be changed (diffs shown first)? | Yes |
+| P5-5 | Refuse sign-out and school switch while tracking (§4.5)? | Yes |
+| P5-6 | Leave out `batteryPct`, the `active` screen and `react-native-webview` in this phase? | Yes |
+| P5-7 | May Claude migrate `zn_school_mobile_test`, rebuild the test image and recreate the test container (BT3)? | Yes; no other database or container |
+| P5-8 | Who makes the EAS development build? | The owner (their Expo account) |
+
+# 8. Step 5.1 as built (2026-11-25)
+
+| Item | Built |
+|---|---|
+| Shell (M1) | `driver` in `tenantStore`, `resolveShell` (key `transport.trip.operate`, not `all`, licence `transport`; last in the order), `resolve.tsx`, `app/driver/` (tabs Trips and Profile). `features/types.ts` is unchanged: like the guardian's, the driver tabs sit outside the feature registry |
+| F1 | `ShellSwitcher` opens the next shell in order |
+| F2 | `TRANSPORT_NOT_A_DRIVER` no longer raises `forbidden`, so the school's cache stays. The Trips tab says "Not set up as a driver" |
+| F3 | Tokens stored `AFTER_FIRST_UNLOCK`; a keystore that cannot be read keeps the session. iOS keeps the old setting on an entry stored before this, until the next sign-in |
+| Typed API | `src/api/driver.ts`, all eight calls. The licence number and expiry are left out (never shown, so never cached on disk) |
+| Texts | `shell.driver`, `driver.*` in en and ne (the Nepali has had no native review) |
+| Trips tab | Who drives, and why they may not. Trips, Start and tracking come with 5.4 |
+| No bell | The server sends a driver no transport notification yet (BT5) |
+
+Checks (2026-11-25): 106 suites, 905 tests (33 new, written by Haiku, reviewed, the full suite re-run by the main session); 20 mutations, all caught (two survived first and got `resolve-driver.test.tsx`); typecheck clean; lint 0 errors and the 3 old warnings; the Android bundle exports. **Not run on a phone.** The design skills were not run on the placeholder Trips tab; they apply to the real screens in 5.4.
+
+Decision 4b (refuse sign-out and school switch while tracking) is built with 5.3 and 5.4: nothing tracks yet.
+
+Known gaps:
+- A refresh whose **new** token pair cannot be saved still signs the driver out (existing rule: the old pair is already rotated away).
+- A role with `transport.trip.operate` but no teacher or guardian key, and no driver profile, opens on "Not set up as a driver" instead of "Use the web app".
+- A school administrator of a licensed school sees one more shell in the switcher (it says they are not a driver).
+- A trip that starts just after midnight is listed only from midnight, although `startAllowedFrom` is up to 60 minutes earlier (backend: the list is by service date).
+
+# 9. Phone test stack (BT3, 2026-11-25)
+
+API `http://192.168.1.65:3411` (container `zn-mobile-test-api`, image `zn-school-api:mobile-test-20261125`, database
+`zn_school_mobile_test`, 291 migrations). School "portal-teacher school" is licensed for Transport: Bus 1 and Bus 2, route PH-R1 with
+three stops, trips to 2026-12-08 (05:00, 12:00 and 17:00 for driver one; all day for driver two), working hours on. Password as the
+other phone accounts (`TEACHER_APP_PLAN.md` §6.2).
+
+| Account | Expect |
+|---|---|
+| `phone.driver@example.com` | Driver shell only; today's trips |
+| `phone.driver2@example.com` | Teacher and driver shells |
+| `phone.notdriver@example.com` | Driver shell, "Not set up as a driver" |
+| `phone.default@example.com` | Teacher only, no driver shell |
+
+Run over HTTP on 2026-11-25: `GET /portal/driver/me` and `/trips` 200 for both drivers, 403 `TRANSPORT_NOT_A_DRIVER` without a profile, 403
+`HTTP_FORBIDDEN` without the key; `my-schools` lists `transport`. The other six calls were not made there (step 5.5). The stop
+coordinates are placeholders (27.700 to 27.718, 85.300): move them in the web app before testing arrivals.

@@ -21,15 +21,15 @@ Before writing, modifying, or deleting implementation code, read the applicable 
 
 # 1. Purpose
 
-This repository is the mobile client of the **ZN School Operations Platform**. It serves teachers and
-guardians. It owns **no data** and **no business rules** — the backend repo (`zn-school-platform-v1`)
+This repository is the mobile client of the **ZN School Operations Platform**. It serves teachers,
+guardians and bus drivers. It owns **no data** and **no business rules** — the backend repo (`zn-school-platform-v1`)
 owns the API, the database, validation, authorization, tenant isolation and every financial and
 academic rule.
 
 Objectives:
 
 - correct, read-only presentation of backend truth to guardians
-- correct, minimal write flows for teachers (attendance, marks)
+- correct, minimal write flows for teachers (attendance, marks) and drivers (trips, the bus position)
 - low server load (few, cacheable, batched requests)
 - never weaken tenant isolation, authorization or data correctness
 - implement only approved scope
@@ -87,7 +87,8 @@ Implement only the requested scope and the current phase in `docs/project/roadma
 
 Do not pull ahead:
 
-- offline writes (M6, tied to backend roadmap Phase 10)
+- offline writes (M6, tied to backend roadmap Phase 10). The one exception is the driver's GPS queue (backend ADR-0099 D8):
+  positions only, never another write
 - notices / push notifications (M4, tied to backend roadmap Phase 9)
 - future teacher features (M5)
 

@@ -65,8 +65,11 @@ login → GET /identity/me
                           user holds attendance.mark / exam_result.save (the exact rule is confirmed
                           in the WP-2/WP-3 ADR; the app treats it as a UX hint, the backend decides)
            guardian shell if user holds the guardian-audience role (B4)
-           both → shell switcher in the header
-           neither (e.g. accountant only) → "use the web app" screen
+           driver shell   if the permission keys contain transport.trip.operate (not `all`) and the school's
+                          licence lists `transport`; last in the order. A holder without a driver profile
+                          (a school administrator) sees "not set up as a driver" (403 TRANSPORT_NOT_A_DRIVER)
+           several → shell switcher in the header (opens the next one)
+           none (e.g. accountant only) → "use the web app" screen
 ```
 
 Selected `tenantId` and shell are persisted (non-secret) so a restart lands on the same screen
@@ -76,8 +79,9 @@ without extra calls; they are revalidated in the background.
 
 # 4. Navigation
 
-expo-router file-based groups: `(auth)`, `(teacher)`, `(guardian)`. Each shell is a tab layout whose
-tabs come from the **feature registry** (see `FEATURE_MODULES.md`), not hardcoded. Deep links use
+expo-router file-based groups: `(auth)`, `teacher`, `guardian`, `driver`. Each shell is a tab layout. The
+teacher tabs come from the **feature registry** (see `FEATURE_MODULES.md`); the guardian and driver tabs are a fixed list in
+their layouts. Deep links use
 the `znschool://` scheme (activation, later notifications).
 
 **Teacher shell (built 2026-10-21, `docs/project/TEACHER_APP_PLAN.md`; unit-tested, not yet run on a device):** five
@@ -106,7 +110,8 @@ from `@expo/vector-icons` (owner decision 2026-10-21).
   `docs/project/DEFERRED_WORK_REQUIREMENTS.md` §1.
 - `refetchOnWindowFocus` → replaced by app-foreground refetch, throttled to once per 60 s, and only
   for stale queries.
-- No polling anywhere.
+- No polling anywhere. While a driver's tracking session is open, each GPS fix may upload the queued positions (backend
+  ADR-0099 D8; planned, Transport Phase 5.3).
 - Mutations invalidate only their own keys.
 
 Load-reduction summary (why the app is light on the server):
@@ -125,7 +130,8 @@ Load-reduction summary (why the app is light on the server):
 # 6. Offline behavior (until M6)
 
 - Reads: show persisted cache with an "as of <time>" banner when offline.
-- Writes: blocked with a clear message when offline; never silently queued.
+- Writes: blocked with a clear message when offline; never silently queued. Exception: a driver's GPS positions (backend
+  ADR-0099 D8; planned, Transport Phase 5.3).
 - Offline write queue is M6 (backend Phase 10) — do not build earlier.
 
 ---

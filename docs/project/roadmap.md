@@ -32,6 +32,7 @@ Status vocabulary: Planned · Proposed (needs ADR) · Designed · In Progress ·
 | M4    | Notices and push                     | Planned — the teacher side moved into M2 by the owner (2026-10-22); push needs an Expo project and a development build | Backend Communication module (ADR-0069, **built**, migration 0231), B10 |
 | M5    | Extended teacher features            | Future, not scheduled                                                    | One backend ADR per feature                                          |
 | M6    | Offline writes                       | Future                                                                   | Backend roadmap Phase 10 (offline architecture)                      |
+| MT    | Bus driver app (Transport Phase 5)   | In progress — `docs/project/TRANSPORT_DRIVER_PLAN.md`; Android first; step 5.1 (shell) built 2026-11-25, GPS and trip screens not built | Backend ADR-0099, ADR-0100 (Transport Phases 1 to 4 built) |
 
 Until M6 the app is **online-for-writes, cached-for-reads**.
 

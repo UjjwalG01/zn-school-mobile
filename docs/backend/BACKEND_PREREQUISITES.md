@@ -52,6 +52,7 @@ referred to as **B*N*** in the roadmap and status docs. Work is grouped into pac
 | B19 holiday notifications, B20 event date  | —                           | Requested 2026-10-23 (Section 18). **Backend built 2026-10-29** (backend plan Phase 3, ADR-0078; migration 0249 on the test and development databases; the dev API image is not rebuilt, so dev does not serve it yet) |
 | B21 teacher exam routine                   | —                           | Drafted 2026-10-26 (Section 19). **Planned 2026-10-29** (backend plan Phase 2, ADR-0078). **Built 2026-10-29, not yet deployed:** `GET /portal/teacher/exam-routines`; the contract is in `API_CONTRACT.md` §2; no screen is built |
 | B22 school's today                         | —                           | Requested 2026-11-02 (Section 20, Proposed; owner approved adding it to this file the same day; the backend has not seen it). Three contract checks (C-D1 to C-D3) are open in the same section |
+| BT1 to BT5 bus driver app                 | —                           | BT1, BT2 and BT3 **built 2026-11-25** in the backend repo and the phone test stack; BT4, BT5 optional, not requested yet. Section 21 |
 
 ---
 
@@ -550,3 +551,17 @@ Each is a question the app's date code depends on. **State: Open, none verified.
 | **C-D3** | Can `GET /attendance/staff/self` take a date range, or only an AD `?month=YYYY-MM`? | A BS month does not line up with an AD month. My Attendance needs a window of the BS month to show a BS month label over BS rows (Phase 4) | The route accepts `from`/`to` (or the backend states another way to read a BS month), proven by a call whose result matches the days asked for | **Open** |
 
 The guardian attendance and calendar routes already take `dateFrom`/`dateTo` and `from`/`to`, so only My Attendance depends on C-D3.
+
+---
+
+# 21. Bus driver app: requests BT1 to BT5 (2026-11-25)
+
+Source: `docs/project/TRANSPORT_DRIVER_PLAN.md` §3 (backend ADR-0098, ADR-0099, ADR-0100).
+
+| Item | What | State |
+| --- | --- | --- |
+| BT1 | `GET /portal/driver/trips` without `date` also returns the driver's running trip of another day | Built in the backend 2026-11-25, tested on its test database |
+| BT2 | Transport section in the backend's `docs/api/ENDPOINTS.md` (§7i) | Written 2026-11-25 |
+| BT3 | The phone test stack has Transport, drivers, a vehicle, a route and trips | Done 2026-11-25 (`zn_school_mobile_test`, `zn-mobile-test-api`) |
+| BT4 | `me.gps` also returns `staleWeakSeconds` | Optional, not built |
+| BT5 | A notification to the driver when an administrator switches tracking on again | Optional, with push |

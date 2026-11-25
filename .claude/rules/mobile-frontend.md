@@ -61,7 +61,8 @@ always handle a 403 from the backend gracefully.
 ## 8. Feature Modules
 
 New functionality is added as a feature module registered in `src/features/registry.ts` (see
-`docs/architecture/FEATURE_MODULES.md`). Do not add tabs or routes outside the registry.
+`docs/architecture/FEATURE_MODULES.md`). Do not add tabs or routes outside the registry. The guardian and driver shells have a
+fixed set of tabs, so their layouts (`app/guardian`, `app/driver`) list them directly.
 
 ---
 

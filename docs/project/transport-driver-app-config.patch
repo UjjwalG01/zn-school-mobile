@@ -1,0 +1,30 @@
+diff --git a/app.config.ts b/app.config.ts
+index 6c17428..05c2d12 100644
+--- a/app.config.ts
++++ b/app.config.ts
+@@ -42,6 +42,8 @@ const config: ExpoConfig = {
+       monochromeImage: './assets/android-icon-monochrome.png',
+     },
+     predictiveBackGestureEnabled: false,
++    // The tracking notification of a running trip (Android 13+; backend ADR-0099 D9).
++    permissions: ['android.permission.POST_NOTIFICATIONS'],
+   },
+   plugins: [
+     'expo-router',
+@@ -54,6 +56,16 @@ const config: ExpoConfig = {
+         recordAudioAndroid: false,
+       },
+     ],
++    [
++      'expo-location',
++      {
++        // Foreground service only: no background-location permission (owner decision 3, 2026-11-25). iOS stays off.
++        isAndroidForegroundServiceEnabled: true,
++        locationWhenInUsePermission: 'Allow $(PRODUCT_NAME) to send the position of the bus while you drive a trip.',
++        locationAlwaysPermission: false,
++        locationAlwaysAndWhenInUsePermission: false,
++      },
++    ],
+     [
+       'expo-local-authentication',
+       { faceIDPermission: 'Allow $(PRODUCT_NAME) to use Face ID to unlock the app.' },

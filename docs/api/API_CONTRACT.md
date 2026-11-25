@@ -175,6 +175,21 @@ already the right ones. Exam attendance never changes marks, grades or daily att
 
 ---
 
+## Bus driver (Transport Phase 5; backend `ENDPOINTS.md` §7i, 2026-11-25)
+
+Permission `transport.trip.operate`, licence `transport`. The server takes the driver from the login; without a driver profile: 403
+`TRANSPORT_NOT_A_DRIVER`. Shapes: `src/api/driver.ts`. Today the app calls only `me`; the rest is typed for steps 5.3 and 5.4.
+
+| Endpoint | Use |
+| --- | --- |
+| `GET /portal/driver/me` | Profile, tracking rules, vehicles for working hours, open session |
+| `GET /portal/driver/trips` | Today's trips, plus one still running from another day |
+| `POST /portal/driver/trips/:id/start`, `…/complete` | `{ trip, session }`; safe to repeat |
+| `POST /portal/driver/sessions`, `…/:id/resume`, `…/:id/end` | Working hours; resume on another phone |
+| `POST /portal/driver/locations` | 1 to 100 points of one session; safe to repeat; 30 a minute |
+
+---
+
 # 3. Proposed endpoints (do not call until Implemented)
 
 | Method & path                                                                                                            | Item   | Work package |
@@ -216,6 +231,7 @@ Envelope: `{ statusCode, errorCode, message (string | string[]), error, timestam
 | `TENANT_ACCESS_DENIED`                                                                                                   | school suspended/archived screen                                                                  |
 | `LICENSE_EXPIRED` / `LICENSE_NOT_FOUND` / `LICENSE_SUSPENDED` / `LICENSE_NOT_YET_VALID`                                  | "service unavailable for this school" screen                                                      |
 | `ENTITLEMENT_DENIED`                                                                                                     | hide feature; refetch my-schools (license modules changed)                                        |
+| `TRANSPORT_NOT_A_DRIVER` (403) | "not set up as a driver" in the driver shell; the school's cache is kept (a missing set-up, not revoked access) |
 | `403` other                                                                                                              | "you don't have access" — refetch my-permissions                                                  |
 | `CONCURRENCY_VERSION_CONFLICT` (409), and **any other 409** (e.g. `ATTENDANCE_ALREADY_RECORDED`, an idempotency key reused with a different body — these carry no `CONCURRENCY_*` code) | refetch, show the newer data, ask user to re-apply (`errorAction` → `conflict`)                   |
 | `AUTH_TOO_MANY_ATTEMPTS` (429)                                                                                           | wait message, no auto retry                                                                       |
