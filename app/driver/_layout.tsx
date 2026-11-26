@@ -5,6 +5,7 @@ import { Redirect, Tabs } from 'expo-router';
 import { useGuard } from '../../src/auth/guards';
 import { brandHeaderOptions } from '../../src/components/BrandHeader';
 import { ShellSwitcher } from '../../src/components/ShellSwitcher';
+import { useFollowTracking } from '../../src/features/driver/gps/useFollowTracking';
 import { t } from '../../src/i18n';
 import { iconSize } from '../../src/theme/tokens';
 import { useTheme } from '../../src/theme/useTheme';
@@ -12,10 +13,15 @@ import { useTheme } from '../../src/theme/useTheme';
 // Driver tabs (Transport Phase 5.1): Trips and the shared Profile. Working hours and the trip screens come with Phase 5.4.
 // No bell yet: the server sends a driver no transport notifications.
 export default function DriverLayout() {
-  const { colors, typography } = useTheme();
   const guard = useGuard('driver');
   if (guard.kind === 'wait') return null;
   if (guard.kind === 'redirect') return <Redirect href={guard.href} />;
+  return <DriverTabs />;
+}
+
+function DriverTabs() {
+  const { colors, typography } = useTheme();
+  useFollowTracking();
   return (
     <Tabs
       screenOptions={{

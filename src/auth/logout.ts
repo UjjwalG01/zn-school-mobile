@@ -3,6 +3,7 @@
 import type { QueryClient } from '@tanstack/react-query';
 
 import { logoutRequest } from '../api/identity';
+import { leaveTracking } from '../features/driver/gps/controller';
 import { clearCachedFiles } from '../lib/files';
 import { resetPersistedCache } from '../lib/queryClient';
 import { endSession, type SessionNotice } from './session';
@@ -32,6 +33,7 @@ export async function logout(
     clearTokens(),
     clearContext(),
     resetPersistedCache(queryClient),
+    leaveTracking(remote),
     Promise.resolve().then(clearCachedFiles),
   ]);
 }

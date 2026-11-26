@@ -7,6 +7,7 @@ import { tenantKey, userKey } from '../api/queryKeys';
 import { getDriverMe } from '../api/driver';
 import { getMe } from '../api/identity';
 import { getMyPermissions, getMySchools } from '../api/tenancy';
+import { followMe } from '../features/driver/gps/controller';
 
 export const meKey = () => userKey('me');
 export const mySchoolsKey = () => userKey('my-schools');
@@ -39,7 +40,13 @@ export const useMyPermissions = (tenantId: string | null, enabled = true) =>
 export const useDriverMe = (tenantId: string | null, enabled = true) =>
   useQuery({
     queryKey: driverMeKey(tenantId),
-    queryFn: getDriverMe,
+    // Every answer also tells the phone what to track: at the start of the app, in the foreground and after a pull-to-refresh.
+    queryFn: async () => {
+      const askedAt = Date.now();
+      const me = await getDriverMe();
+      if (tenantId) void followMe(tenantId, me, askedAt);
+      return me;
+    },
     staleTime: STALE_TIME.daily,
     enabled: enabled && tenantId !== null,
   });

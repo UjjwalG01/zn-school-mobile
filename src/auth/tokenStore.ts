@@ -6,6 +6,7 @@
 import * as SecureStore from 'expo-secure-store';
 
 import type { TokenPair } from '../api/identity';
+import { createOrder } from '../lib/inOrder';
 
 const KEY = 'zn.tokens';
 /** The two entries used before 2026-11-25; still read, gone at the next save. */
@@ -23,12 +24,7 @@ let accessInMemory: string | null = null;
 let unsaved: TokenPair | null = null;
 
 /** One keystore write at a time, so a retry can never land after a sign-out has wiped the entry. */
-let lastWrite: Promise<unknown> = Promise.resolve();
-function inOrder<T>(job: () => Promise<T>): Promise<T> {
-  const write = lastWrite.then(job);
-  lastWrite = write.catch(() => undefined);
-  return write;
-}
+const inOrder = createOrder();
 
 async function store(tokens: TokenPair): Promise<void> {
   await SecureStore.setItemAsync(KEY, JSON.stringify(tokens), OPTIONS);

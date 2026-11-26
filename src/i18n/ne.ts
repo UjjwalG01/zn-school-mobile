@@ -97,6 +97,8 @@ export const ne: Record<MessageKey, string> = {
   'shell.home': 'गृहपृष्ठ',
   'driver.trips.title': 'यात्राहरू',
   'driver.ineligible': 'तपाईं आज सवारी चलाउन सक्नुहुन्न: {reason}',
+  'driver.tracking.notificationTitle': 'बसको स्थान पठाइँदै छ',
+  'driver.tracking.notificationBody': 'ZN School ले बसको स्थान पठाउँदै छ। कहिले अन्त्य हुन्छ हेर्न एप खोल्नुहोस्।',
 
   'guardian.home.title': 'तपाईंका बच्चाहरू',
   'guardian.home.empty': 'तपाईंको खातामा अहिलेसम्म कुनै विद्यार्थी जोडिएको छैन। विद्यालयलाई तपाईंका बच्चा जोड्न भन्नुहोस्।',

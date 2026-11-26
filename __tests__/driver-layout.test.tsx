@@ -4,6 +4,9 @@ import type { ReactNode } from 'react';
 import { resetSessionForTests, selectTenant, setShells, startSession } from '../src/auth/session';
 import DriverLayout from '../app/driver/_layout';
 
+// The follow hook needs a QueryClientProvider and the native location modules; its own test covers it.
+jest.mock('../src/features/driver/gps/useFollowTracking', () => ({ useFollowTracking: jest.fn() }));
+
 const mockScreens: string[] = [];
 const mockRedirect = jest.fn();
 jest.mock('expo-router', () => {

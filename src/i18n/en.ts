@@ -95,6 +95,8 @@ export const en = {
 
   'driver.trips.title': 'Trips',
   'driver.ineligible': 'You cannot drive today: {reason}',
+  'driver.tracking.notificationTitle': 'The bus is being tracked',
+  'driver.tracking.notificationBody': 'ZN School sends the position of the bus. Open the app to see when it ends.',
 
   'guardian.home.title': 'Your children',
   'guardian.home.empty': 'No student is linked to your account yet. Ask the school to link your children.',

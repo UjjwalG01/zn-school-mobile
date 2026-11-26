@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { QueryClient } from '@tanstack/react-query';
 
 import { logoutRequest } from '../../api/identity';
+import { leaveTracking } from '../../features/driver/gps/controller';
 import { clearCachedFiles } from '../../lib/files';
 import { logout } from '../logout';
 import { getSession, resetSessionForTests, startSession } from '../session';
@@ -18,6 +19,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 );
 jest.mock('../../api/identity', () => ({ logoutRequest: jest.fn(async () => undefined) }));
 jest.mock('../../lib/files', () => ({ clearCachedFiles: jest.fn() }));
+jest.mock('../../features/driver/gps/controller', () => ({ leaveTracking: jest.fn(async () => undefined) }));
 
 async function seed() {
   mockSecure.clear();
@@ -79,5 +81,33 @@ describe('logout (security.md §4)', () => {
 
     expect(await loadTokens()).toBeNull();
     expect(await AsyncStorage.getItem('zn-query-cache')).toBeNull();
+  });
+
+  it('wipes the driver tracking (record and queue) on a sign-out by the person', async () => {
+    const queryClient = await seed();
+
+    await logout(queryClient);
+
+    expect(leaveTracking).toHaveBeenCalledWith(true);
+  });
+
+  it('keeps the tracking queue when the session was ended by the server (remote false)', async () => {
+    const queryClient = await seed();
+
+    await logout(queryClient, { remote: false });
+
+    expect(leaveTracking).toHaveBeenCalledWith(false);
+  });
+
+  it('still finishes the other wipe steps when leaveTracking rejects', async () => {
+    const queryClient = await seed();
+    jest.mocked(leaveTracking).mockRejectedValueOnce(new Error('native'));
+
+    await expect(logout(queryClient)).resolves.toBeUndefined();
+
+    expect(await loadTokens()).toBeNull();
+    expect(await AsyncStorage.getItem('zn-context')).toBeNull();
+    expect(await AsyncStorage.getItem('zn-query-cache')).toBeNull();
+    expect(getSession().status).toBe('signed-out');
   });
 });
