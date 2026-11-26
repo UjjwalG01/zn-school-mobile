@@ -8,8 +8,8 @@ access: Read
 
 ## Status
 
-**In progress, 2026-11-25.** Decisions answered (§7). BT1, BT2 and BT3 done. **Steps 5.1 (§8) and 5.2 and the three fixes of §10 are built and unit-tested, not run on a phone.**
-The protected documents of §6 were changed on the owner's word (2026-11-25); steps 5.3 to 5.6 are not started. Backend contract: ADR-0098, ADR-0099, ADR-0100 and `apps/api/src/transport/` in the backend repo (Phases 3 and 4,
+**In progress, 2026-11-25.** Decisions answered (§7). BT1, BT2 and BT3 done. **Steps 5.1 (§8), 5.2 and the three fixes (§10) and 5.3 (§11) are built and unit-tested, not run on a phone.**
+The protected documents of §6 were changed on the owner's word (2026-11-25); steps 5.4 to 5.6 are not started. Backend contract: ADR-0098, ADR-0099, ADR-0100 and `apps/api/src/transport/` in the backend repo (Phases 3 and 4,
 committed 2026-11-25). Packages approved by the owner 2026-11-23: `expo-location`, `expo-task-manager`, `react-native-webview`,
 `expo-notifications`.
 
@@ -227,8 +227,8 @@ The known gaps of this step (token save failure, driver key without a profile, t
 
 # 9. Phone test stack (BT3, 2026-11-25)
 
-API `http://192.168.1.65:3411` (container `zn-mobile-test-api`, image `zn-school-api:mobile-test-20261125b`, database
-`zn_school_mobile_test`, 291 migrations). School "portal-teacher school" is licensed for Transport: Bus 1 and Bus 2, route PH-R1 with
+API `http://192.168.1.65:3411` (container `zn-mobile-test-api`, image `zn-school-api:mobile-test-20261125c`, database
+`zn_school_mobile_test`, 292 migrations). School "portal-teacher school" is licensed for Transport: Bus 1 and Bus 2, route PH-R1 with
 three stops, trips to 2026-12-08 (05:00, 12:00 and 17:00 for driver one; all day for driver two), working hours on. Password as the
 other phone accounts (`TEACHER_APP_PLAN.md` §6.2).
 
@@ -250,7 +250,7 @@ coordinates are placeholders (27.700 to 27.718, 85.300): move them in the web ap
 - Both tokens are one SecureStore entry (`zn.tokens`). The two old entries are still read, and deleted at the next save or sign-out, so nobody is signed out by the update.
 - Login still needs a successful save. After a refresh the state changes once the save succeeded; if the keystore refuses, the session goes on from memory, the save is tried again at once and then before each request, and the next refresh uses the new token.
 - A sign-out during a refresh or a slow save wins: nothing comes back (writes run one at a time).
-- **Not solved on the phone:** the app killed before a save succeeds, and a refresh whose answer is lost in the network. Both end in the server's reuse detection, so the driver is signed out at the next refresh. They need a server decision: backend `docs/project/bus-tracking/refresh-rotation-recovery-proposal.md` (RR-1 to RR-4, Proposed).
+- **Not solved on the phone:** the app killed before a save succeeds, and a refresh whose answer is lost in the network. Accepted as RR-1 to RR-4 and built in the backend on 2026-11-25 (mobile sessions, 2 hours; no change in this app). Merged in the backend and on its development database 2026-11-26. State: backend `docs/project/bus-tracking/refresh-rotation-recovery-proposal.md`.
 
 ## 10.2 The driver profile decides the shell, not the key
 
@@ -281,3 +281,33 @@ Checks: 106 suites, 937 tests (the new ones written by Haiku, reviewed, the full
 
 Protected documents changed on the owner's word (2026-11-25): `.claude/rules/security.md` §1 and §2, `AUTH_AND_SESSION.md` §5,
 `ARCHITECTURE.md` §3.
+
+# 11. Step 5.3 as built (2026-11-25)
+
+`src/features/driver/gps/`; nothing on a screen yet (5.4).
+
+| File | What it does |
+|---|---|
+| `record.ts` | The session this phone captures for (on disk, `zn-tracking`) and the numbers for the screens: last fix, last upload, waiting, dropped, problem, "elsewhere" (`useTracking`) |
+| `queue.ts` | One key per point; 2,000 points or 6 h, the oldest dropped and counted; a wipe waits for the writes before it |
+| `uploader.ts` | §4.4 rules: oldest first, 100 a request, one session and only the selected school; 5 s doubling to 2 min |
+| `task.ts` | Thins the fixes (moved far enough, or 30 s), stops at the session's end even offline, restores the session in a headless start. Imported by `index.ts` |
+| `controller.ts` | `startTracking`, `stopTracking`, `takeOver`, `followMe`, `leaveTracking`, `locationProblem` |
+| `useFollowTracking.ts` | Asks `me` when the driver shell opens and when the app comes back (at most once a minute) |
+
+Choices that the plan did not spell out:
+- **A phone resumes by itself only a session it knows** (same session, or the same trip when an administrator switched tracking on again). Another open session of the driver is shown as "elsewhere": `takeOver` is for a button in 5.4. Without this, two phones of one driver would both send positions.
+- Every answer of `me` is followed, also a pull-to-refresh, except one asked for before the last start or stop.
+- An error answer **without an error code** is not the API's (a Wi-Fi login page, a proxy): the points are kept. With a code, 4xx drops the batch, 401 and 403 wait until the app is opened.
+- `killServiceOnDestroy`: swiping the app away ends the notification and the capture (decision 3).
+- Sign-out wipes the queue and the record; a forced sign-out keeps the queue, and the same driver's next sign-in sends it.
+- The count of dropped points is kept in memory only.
+- `createOrder` (`src/lib/inOrder.ts`) was taken out of `tokenStore`, which uses it too.
+
+For 5.4: ask for the location and notification permissions, the disclosure, the sign-out and school-switch block (P5-5), the sign-out confirm that names
+the unsent points, and the texts for each `TrackingProblem`.
+
+Checks: 115 suites, 1058 tests (121 new, written by Haiku, reviewed, the full suite re-run by the main session); 98 mutations: 88 caught at first, 2 were dead code (removed), 8 got tests and are caught; typecheck clean; lint 0 errors and the 3 old warnings; the Android bundle exports. **Not run on a phone.** To watch there: Android 9 and older have no separate background permission, so a swiped-away app may still be handed a few
+positions an hour without a notification until it is opened again.
+
+**This code cannot start in the current development build** (it has no location module): make the new EAS build first.

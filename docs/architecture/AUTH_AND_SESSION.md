@@ -85,8 +85,8 @@ M1 must not ship to real users before B1.
   once; a second 401 → logout.
 - `POST /identity/refresh { refreshToken }` → new pair; **persist before use** (one entry for both tokens). If the
   keystore refuses, the session goes on from memory and the save is retried before each request. If the app is killed before a
-  save succeeds, or the answer of the refresh is lost, the server's reuse detection signs the device out (backend proposal
-  `refresh-rotation-recovery-proposal.md`).
+  save succeeds, or the answer of the refresh is lost, the server takes the old token again for 2 hours while its successor was
+  never used (backend ADR-0066 D6, amended 2026-11-25); after that the device is signed out.
 - Refresh 401 → full logout (session expired, revoked, password changed elsewhere, or user
   suspended).
 

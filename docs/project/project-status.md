@@ -8,7 +8,9 @@ access: Read
 
 ## Status
 
-**Update 2026-11-25, later (Transport 5.2 and three fixes).** Location packages, config and entry file are in; a rotated token that cannot be saved no longer signs out; the driver shell needs a real driver profile. 937 tests. **Not run on a phone; a new development build is needed.** `TRANSPORT_DRIVER_PLAN.md` §10. A lost refresh answer still signs the device out until the backend proposal (RR-1 to RR-4) is decided.
+**Update 2026-11-25, night (Transport 5.3).** GPS queue, uploader, location task and controller are built and unit-tested (1058 tests), **not run on a phone**; no screen starts them yet (5.4). The app needs the new development build to start at all. `TRANSPORT_DRIVER_PLAN.md` §11.
+
+**Update 2026-11-25, later (Transport 5.2 and three fixes).** Location packages, config and entry file are in; a rotated token that cannot be saved no longer signs out; the driver shell needs a real driver profile. 937 tests. **Not run on a phone; a new development build is needed.** `TRANSPORT_DRIVER_PLAN.md` §10. A lost refresh answer is recovered by the backend for 2 hours (RR-1 to RR-4, merged there 2026-11-26).
 
 **Update 2026-11-25 (bus driver app, Transport Phase 5, step 5.1).** The driver shell, the typed `/portal/driver/*` requests and three fixes (shell switcher, `TRANSPORT_NOT_A_DRIVER` cache wipe, iOS keystore) are built and unit-tested, **not run on a phone**. No GPS and no trip screens yet. Plan, decisions and test stack: `TRANSPORT_DRIVER_PLAN.md` §7 to §9.
 
