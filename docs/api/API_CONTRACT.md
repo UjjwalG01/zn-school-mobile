@@ -179,7 +179,7 @@ already the right ones. Exam attendance never changes marks, grades or daily att
 ## Bus driver (Transport Phase 5; backend `ENDPOINTS.md` §7i, 2026-11-25)
 
 Permission `transport.trip.operate`, licence `transport`. The server takes the driver from the login; without a driver profile: 403
-`TRANSPORT_NOT_A_DRIVER`. Shapes: `src/api/driver.ts`. Today the app calls only `me`; the rest is typed for steps 5.3 and 5.4.
+`TRANSPORT_NOT_A_DRIVER`. Shapes: `src/api/driver.ts`. The app calls all of them since step 5.4 (2026-12-02); checked over HTTP in `TRANSPORT_DRIVER_PLAN.md` §13.
 
 | Endpoint | Use |
 | --- | --- |
