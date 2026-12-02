@@ -54,6 +54,9 @@ export async function removePoints(keys: string[]): Promise<void> {
   setTracking({ waiting: (await queuedKeys()).length });
 }
 
+/** Counts what waits on the phone (the count in memory starts at 0 after a restart). */
+export const countWaiting = (): Promise<void> => removePoints([]);
+
 /** Queues one reading for the session being captured. Past the limits the oldest points go, and are counted. */
 export const enqueue = (reading: Omit<LocationPoint, 'sourceEventId' | 'sequence'>): Promise<void> =>
   inOrder(async () => {

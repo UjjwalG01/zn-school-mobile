@@ -191,6 +191,30 @@ describe('task: thinning', () => {
   });
 });
 
+describe('task: the problem on a new fix', () => {
+  beforeEach(async () => {
+    await tracking.saveRecord(rec());
+  });
+
+  it('a new fix keeps an existing clock problem (only an accepted upload clears it)', async () => {
+    // A failed send: an accepted one would clear the clock problem (uploader), which is not what this checks.
+    jest.mocked(api.sendLocations).mockRejectedValueOnce(new Error('offline'));
+    tracking.setTracking({ problem: 'clock' });
+
+    await run(fix(T0));
+
+    expect(tracking.getTracking().problem).toBe('clock');
+  });
+
+  it('a new fix clears a permission problem', async () => {
+    tracking.setTracking({ problem: 'permission' });
+
+    await run(fix(T0));
+
+    expect(tracking.getTracking().problem).toBeNull();
+  });
+});
+
 describe('task: the point sent', () => {
   beforeEach(async () => {
     await tracking.saveRecord(rec());

@@ -3,7 +3,8 @@ import { render, screen, userEvent, waitFor } from '@testing-library/react-nativ
 import type { ReactNode } from 'react';
 
 import { ApiError, NETWORK_ERROR_CODE } from '../../../api/errors';
-import { type DriverMe, getDriverMe } from '../../../api/driver';
+import { type DriverMe, type DriverTrip, getDriverMe, getDriverTrips } from '../../../api/driver';
+import { getSchoolToday, getTenantSettings } from '../../../api/settings';
 import { driverMeKey } from '../../../auth/queries';
 import { resetSessionForTests, selectTenant } from '../../../auth/session';
 import DriverHomeScreen from '../DriverHomeScreen';
@@ -14,8 +15,12 @@ jest.mock('expo-router', () => ({
     mockRedirect(href);
     return null;
   },
+  useRouter: () => ({ push: jest.fn() }),
 }));
 jest.mock('../../../api/driver');
+jest.mock('../../../api/settings');
+// The follow hook of the profile query starts and stops the phone's position: its own tests cover that.
+jest.mock('../gps/controller', () => ({ followMe: jest.fn(async () => undefined) }));
 
 const ME: DriverMe = {
   driver: { id: 'd1', fullName: 'Ram Thapa', staffCode: 'DRV-01', ineligibleReason: null },
@@ -37,6 +42,9 @@ beforeEach(() => {
   selectTenant('t1');
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   jest.mocked(getDriverMe).mockResolvedValue(ME);
+  jest.mocked(getDriverTrips).mockResolvedValue([]);
+  jest.mocked(getTenantSettings).mockResolvedValue({ calendarPreference: 'gregorian' } as never);
+  jest.mocked(getSchoolToday).mockResolvedValue('2031-05-17');
 });
 
 afterEach(() => {
@@ -79,6 +87,18 @@ describe('driver home', () => {
 
     await waitFor(() => expect(mockRedirect).toHaveBeenCalledWith('/resolve'));
     expect(screen.queryByText('Ram Thapa')).toBeNull();
+  });
+
+  it('lists a running trip before the scheduled ones', async () => {
+    const trip = (id: string, routeName: string, status: DriverTrip['status']) =>
+      ({ id, routeName, status, serviceDate: '2026-11-25', departureTime: '07:00', endTime: '07:45', vehicleName: 'Bus' }) as DriverTrip;
+    jest.mocked(getDriverTrips).mockResolvedValue([trip('a', 'Morning Loop', 'scheduled'), trip('b', 'Ring Road', 'in_progress')]);
+    await render(<DriverHomeScreen />, { wrapper });
+
+    await waitFor(() => expect(screen.getByLabelText(/^Ring Road,/)).toBeTruthy());
+    const labels = screen.getAllByLabelText(/^(Morning Loop|Ring Road),/).map((element) => element.props.accessibilityLabel);
+    expect(labels[0]).toMatch(/^Ring Road,/);
+    expect(labels[1]).toMatch(/^Morning Loop,/);
   });
 
   it('offers a retry when the network is down', async () => {

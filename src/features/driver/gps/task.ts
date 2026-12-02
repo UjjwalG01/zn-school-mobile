@@ -6,7 +6,7 @@ import '../../../bootstrap'; // a headless start mounts no layout
 import { getSession, restoreSession } from '../../../auth/session';
 import { LOCATION_TASK, stopTracking } from './controller';
 import { enqueue } from './queue';
-import { loadRecord, setTracking, type TrackingRecord } from './record';
+import { getTracking, loadRecord, setTracking, type TrackingRecord } from './record';
 import { flush } from './uploader';
 
 /** A bus that stands still says so this often (the server calls it weak after 60 s by default). */
@@ -44,7 +44,8 @@ export async function onLocations({
   for (const fix of data.locations ?? []) {
     // Nothing is recorded after the end the driver was shown, with or without a network.
     if (fix.timestamp > Date.parse(record.expiresAt)) return stopTracking();
-    setTracking({ lastFixAt: fix.timestamp, problem: null });
+    // A fix clears a location problem, not a wrong clock: only an accepted upload proves the clock right (uploader).
+    setTracking({ lastFixAt: fix.timestamp, ...(getTracking().problem === 'clock' ? {} : { problem: null }) });
     if (!worthKeeping(fix, record)) continue;
     last = { sessionId: record.sessionId, fix };
     const { latitude, longitude, accuracy, speed, heading } = fix.coords;

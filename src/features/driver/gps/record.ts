@@ -15,8 +15,8 @@ export interface TrackingRecord {
   on: boolean;
 }
 
-/** Why positions do not come although tracking is on. */
-export type TrackingProblem = 'permission' | 'precise-off' | 'services-off' | 'failed';
+/** Why positions do not come (or are refused: `clock`, the phone's time is ahead) although tracking is on. */
+export type TrackingProblem = 'permission' | 'precise-off' | 'services-off' | 'failed' | 'clock';
 
 export interface TrackingStatus {
   record: TrackingRecord | null;

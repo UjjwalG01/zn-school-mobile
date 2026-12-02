@@ -1,5 +1,6 @@
 // Starts and stops the position updates of the phone, and follows what the server says is open (docs/project/TRANSPORT_DRIVER_PLAN.md
 // §4.4). Android: a foreground service, so it starts only while the app is open and ends when the app is swiped away.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Location from 'expo-location';
 
@@ -12,6 +13,8 @@ import { getTracking, loadRecord, saveRecord, setTracking, type TrackingProblem,
 import { flush, resumeUploads, setSessionClosedHandler } from './uploader';
 
 export const LOCATION_TASK = 'zn-driver-location';
+/** Set when the driver accepted the disclosure (ADR-0099 D9); a sign-out removes it, so the next person reads it too. */
+export const DISCLOSURE_KEY = 'zn-tracking-disclosure';
 
 const inOrder = createOrder();
 
@@ -87,9 +90,12 @@ export async function stopTracking(): Promise<void> {
   void flush();
 }
 
+/** The phone's name, which administrators see on the session. */
+export const deviceLabel = (): string | undefined => Constants.deviceName?.slice(0, 80);
+
 /** "Continue on this phone": the session another phone started. */
 export async function takeOver(tenantId: string, session: DriverSession, gps: DriverMe['gps']): Promise<TrackingProblem | null> {
-  const resumed = await resumeSession(session.id, Constants.deviceName?.slice(0, 80));
+  const resumed = await resumeSession(session.id, deviceLabel());
   return startTracking(tenantId, resumed, gps);
 }
 
@@ -120,7 +126,7 @@ export async function leaveTracking(wipe: boolean): Promise<void> {
   await inOrder(async () => {
     await end();
     setTracking({ elsewhere: null });
-    if (wipe) await Promise.all([wipeQueue(), saveRecord(null)]);
+    if (wipe) await Promise.all([wipeQueue(), saveRecord(null), AsyncStorage.removeItem(DISCLOSURE_KEY).catch(() => undefined)]);
   });
 }
 

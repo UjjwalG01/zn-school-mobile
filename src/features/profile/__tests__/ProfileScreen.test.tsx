@@ -12,7 +12,7 @@ import ProfileScreen from '../ProfileScreen';
 const mockSignOut = jest.fn();
 const mockOpenPicker = jest.fn();
 let mockCanSwitch = false;
-jest.mock('../../../auth/useSignOut', () => ({ useSignOut: () => mockSignOut }));
+jest.mock('../../../auth/useSignOut', () => ({ useSignOutNow: () => mockSignOut, unsentAfterLastTry: async () => 0 }));
 jest.mock('../../../auth/useSchoolSwitch', () => ({
   useSchoolSwitch: () => ({ canSwitch: mockCanSwitch, openPicker: mockOpenPicker }),
 }));

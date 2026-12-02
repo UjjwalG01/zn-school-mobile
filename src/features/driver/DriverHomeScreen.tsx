@@ -1,33 +1,94 @@
-// Driver home (Transport Phase 5.1): who drives, and whether they may. The trips, Start and tracking come with Phase 5.4
-// (docs/project/TRANSPORT_DRIVER_PLAN.md).
-import { Redirect } from 'expo-router';
+// Driver home (TRANSPORT_DRIVER_PLAN §4.3): who drives and whether they may, the tracking banner, and the trips (today's, plus a
+// running one of an earlier day). A trip opens its own screen, where it is started and completed.
+import { Redirect, useRouter } from 'expo-router';
+import { View } from 'react-native';
 
+import type { DriverTrip } from '../../api/driver';
 import { useDriverMe } from '../../auth/queries';
 import { useSession } from '../../auth/session';
 import { Banner } from '../../components/Banner';
 import { Card } from '../../components/Card';
+import { DateConfigGate } from '../../components/DateConfigGate';
 import { QueryState } from '../../components/QueryState';
 import { Screen } from '../../components/Screen';
+import { type BadgeTone, StatusBadge } from '../../components/StatusBadge';
 import { Text } from '../../components/Text';
-import { t } from '../../i18n';
+import { type MessageKey, t } from '../../i18n';
+import { formatDate } from '../../lib/date';
+import { useTheme } from '../../theme/useTheme';
+import { useCalendar } from '../queries';
+import { useDriverTrips } from './queries';
+import { TrackingBanner } from './TrackingBanner';
+
+export const TRIP_STATUS: Record<DriverTrip['status'], { label: MessageKey; tone: BadgeTone }> = {
+  scheduled: { label: 'driver.status.scheduled', tone: 'neutral' },
+  in_progress: { label: 'driver.status.in_progress', tone: 'success' },
+  completed: { label: 'driver.status.completed', tone: 'neutral' },
+  cancelled: { label: 'driver.status.cancelled', tone: 'danger' },
+  aborted: { label: 'driver.status.aborted', tone: 'danger' },
+};
 
 export default function DriverHomeScreen() {
-  const query = useDriverMe(useSession().tenantId);
+  return (
+    <DateConfigGate>
+      <DriverHome />
+    </DateConfigGate>
+  );
+}
+
+function DriverHome() {
+  const { spacing } = useTheme();
+  const router = useRouter();
+  const calendar = useCalendar();
+  const me = useDriverMe(useSession().tenantId);
+  const trips = useDriverTrips();
   // The profile was taken away: resolving again leads to another shell, or to "Use the web app".
-  if (query.data === null) return <Redirect href="/resolve" />;
-  const driver = query.data?.driver;
+  if (me.data === null) return <Redirect href="/resolve" />;
+  const driver = me.data?.driver;
 
   return (
-    <Screen refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
-      <QueryState query={query}>
+    <Screen
+      refreshing={me.isRefetching || trips.isRefetching}
+      onRefresh={() => {
+        void me.refetch();
+        void trips.refetch();
+      }}
+    >
+      <QueryState query={me}>
         {driver?.ineligibleReason ? (
           <Banner tone="warning">{t('driver.ineligible', { reason: driver.ineligibleReason })}</Banner>
         ) : null}
-        <Card>
+        <TrackingBanner me={me.data} trips={trips.data} />
+        <Card chevron={false}>
           <Text variant="title">{driver?.fullName}</Text>
           <Text tone="muted">{driver?.staffCode}</Text>
         </Card>
-        <Text tone="muted">{t('shell.placeholder')}</Text>
+      </QueryState>
+      <QueryState query={trips} isEmpty={trips.data?.length === 0} emptyText={t('driver.trips.empty')}>
+        {/* A running trip first: it is the one the driver comes back for. */}
+        {[...(trips.data ?? [])]
+          .sort((a, b) => Number(b.status === 'in_progress') - Number(a.status === 'in_progress'))
+          .map((trip) => {
+          const status = TRIP_STATUS[trip.status];
+          return (
+            <Card
+              key={trip.id}
+              onPress={() => router.push({ pathname: '/driver/trip/[id]', params: { id: trip.id } })}
+              accessibilityLabel={`${trip.routeName}, ${trip.departureTime}, ${t(status.label)}`}
+            >
+              <View style={{ gap: spacing.xs }}>
+                <Text variant="bodyLarge">{trip.routeName}</Text>
+                <Text tone="muted">
+                  {t('driver.trip.times', { from: trip.departureTime, to: trip.endTime })} · {trip.vehicleName}
+                </Text>
+                {me.data && trip.serviceDate !== me.data.today ? (
+                  <Text tone="muted">{t('driver.trips.earlier', { date: formatDate(trip.serviceDate, calendar) })}</Text>
+                ) : null}
+                <StatusBadge label={t(status.label)} tone={status.tone} />
+              </View>
+            </Card>
+          );
+        })}
       </QueryState>
     </Screen>
   );
