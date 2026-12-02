@@ -8,8 +8,8 @@ access: Read
 
 ## Status
 
-**In progress, 2026-11-25.** Decisions answered (§7). BT1, BT2 and BT3 done. **Steps 5.1 (§8), 5.2 and the three fixes (§10) and 5.3 (§11) are built and unit-tested, not run on a phone.**
-The protected documents of §6 were changed on the owner's word (2026-11-25); steps 5.4 to 5.6 are not started. Backend contract: ADR-0098, ADR-0099, ADR-0100 and `apps/api/src/transport/` in the backend repo (Phases 3 and 4,
+**In progress, updated 2026-12-02.** Decisions answered (§7). BT1, BT2 and BT3 done. **Steps 5.1 (§8), 5.2 and the three fixes (§10), 5.3 (§11) and 5.4 (§12) are built and unit-tested, not run on a phone. 5.5 passed over HTTP (§13); the 5.6 run sheet is written and not yet run.**
+The protected documents of §6 were changed on the owner's word (2026-11-25). Backend contract: ADR-0098, ADR-0099, ADR-0100 and `apps/api/src/transport/` in the backend repo (Phases 3 and 4,
 committed 2026-11-25). Packages approved by the owner 2026-11-23: `expo-location`, `expo-task-manager`, `react-native-webview`,
 `expo-notifications`.
 
@@ -311,3 +311,51 @@ Checks: 115 suites, 1058 tests (121 new, written by Haiku, reviewed, the full su
 positions an hour without a notification until it is opened again.
 
 **This code cannot start in the current development build** (it has no location module): make the new EAS build first.
+
+# 12. Step 5.4 as built (2026-12-02)
+
+Started by an earlier session on 2026-11-26 and left uncommitted. Nobody recorded its owner, and no live session was that old, so the owner had this session adopt it on 2026-12-02 (`MOBILE_REMAINING_WORK_PLAN.md`).
+
+| Item | Built |
+|---|---|
+| Trips tab | Today's trips plus a running trip of an earlier day (BT1), a running trip first; the tracking banner; the date gate |
+| `app/driver/trip/[id]` | Route, vehicle, times, status; Start and Complete (both confirm); while this phone sends: last fix, last upload, waiting, lost; stops with planned and reached times |
+| `app/driver/working-hours` | A tab only while the school allows the mode (or one is open); vehicle choice, the time limit, Start, End (confirms) |
+| Disclosure | An `Alert` before the first start of each signed-in person (key `zn-tracking-disclosure`, wiped at sign-out): what is sent, who sees it, how it stops |
+| Permissions | Location (foreground), and `POST_NOTIFICATIONS` on Android 13 and later; asked, not required: a refusal shows on the banner |
+| Banner | Sending; each `TrackingProblem` in words, with "Open settings" where the fix is there; open on another phone with "Continue on this phone"; trip running but not tracked |
+| Leaving (§4.5) | Profile: sign-out and school switch refused while tracking; sign-out names the unsent positions after one more try to send |
+
+Fixed in review (2026-12-02):
+- **5.4-B1** The `clock` warning flickered: every new fix cleared it, then the next upload set it again. Now a fix clears only location problems, and an accepted batch with no `future` refusal clears `clock`.
+- **5.4-B2** The sign-out on the context screens (`resolve`, `school-unavailable`, `use-web`, `no-school`, `school-picker`) dropped unsent positions without asking. `useSignOut` now asks there too, but only when positions would be lost. It doesn't refuse while tracking there: the driver couldn't reach the trip to end it. Profile uses `unsentAfterLastTry` + `useSignOutNow`. The school switch on those screens is still allowed, and points of the old school stay queued and unsent (the uploader sends only the selected school's).
+- A test leak in `WorkingHoursScreen.test.tsx` (a Start press not awaited) failed the next test when the whole file ran; one near-duplicate test was removed.
+
+Checks: the 16 driver, sign-out and profile suites, 179 tests pass. Mutations by the main session: 7 of 7 caught (clock kept and cleared, the ask only with unsent points, no flush with nothing waiting, both refusals). Tests written by Haiku and reviewed. Not on a phone.
+
+Known, not changed: the disclosure says parents see the bus, but the guardian live bus is Transport Phase 6. Check its text before any release (and against Play's prominent-disclosure rules). The count of lost points still lives in memory only.
+
+# 13. Step 5.5: contract over HTTP (2026-12-02)
+
+Against `zn-mobile-test-api` (image `mobile-test-20261125c`, `zn_school_mobile_test`), school "portal-teacher school". Scripts in the session scratchpad, not in the repo. Tokens, e-mails and licence fields were redacted.
+
+| Call | Who | Answer |
+|---|---|---|
+| `GET /portal/driver/me` | driver 1, driver 2 | 200; `today`, `modes`, `gps`, `workingHoursMaxMinutes`, `vehicles`, `openSession` as typed (plus `licenceNo`/`licenceExpiry`, which the app drops) |
+| `GET /portal/driver/me` | no profile / no key | 403 `TRANSPORT_NOT_A_DRIVER` / 403 `HTTP_FORBIDDEN` |
+| `GET /portal/driver/trips` | both drivers | 200, `DriverTrip[]` as typed |
+| `POST …/trips/:id/start` | driver 2, twice | 200 both times, same trip `in_progress` and session (a repeat is safe) |
+| `POST /portal/driver/locations` | good point | 200 `{ accepted: 1, duplicates: 0, rejected: [], sessionOpen: true }` |
+| same point again | | 200 `duplicates: 1` |
+| point 10 min ahead | | `rejected: [{ reason: 'future' }]` (the reason `clock` reads) |
+| point from before the session | | `rejected: [{ reason: 'before_session' }]` (dropped with its batch, as built) |
+| `POST …/sessions/:id/resume` | driver 2 | 200, the session with the new `deviceLabel` |
+| `POST …/trips/:id/complete` | driver 2 | 200 `completed` |
+| locations after the end | | 200 `sessionOpen: false` (the phone stops) |
+| `POST /portal/driver/sessions` (working hours) | driver 1 | **201**, the session; `me.openSession.lastCapturedAt` set after a point |
+| `POST …/sessions/:id/end`, twice | driver 1 | 200 both times |
+| start an unknown trip | | 404 `HTTP_NOT_FOUND` |
+
+All eight calls of `src/api/driver.ts` answer as typed; no change is needed. Side effect: driver two's all-day trip of 2026-12-02 is now completed (see the run sheet).
+
+5.6: `docs/project/implementation-plan/driver-phone-run-sheet.md`, not run yet.

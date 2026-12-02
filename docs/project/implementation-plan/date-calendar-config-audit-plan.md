@@ -134,7 +134,7 @@ Principle: **no new provider, no new store, no new dependency, no mobile-only se
 | 0 | Audit and owner decisions | **Done** 2026-11-02 |
 | 1 | Foundation: `DateConfigGate`, `useCalendar`, tests | **Built** 2026-11-02; unit-tested; no screen uses it yet |
 | 2 | Gate rollout and correctness: wrap every date-bearing screen, replace the 17 `calendarPreference` reads and the 8 `'gregorian'` fallbacks; fix the guardian Home cold-start mismatch (finding B, tag `MonthRef` with its calendar); `enrolledAt` (C) once the shape is confirmed; bound the guardian calendar navigation; update the screen tests that mock settings | Next |
-| 3 | Server "today": `useSchoolToday()` replaces `todayIso()` at its 9 production call sites (roster default and bounds, `my-classes`, calendar, guardian attendance month) | **Blocked on B22** |
+| 3 | Server "today": `useSchoolToday()` replaces `todayIso()` at its 9 production call sites (roster default and bounds, `my-classes`, calendar, guardian attendance month) | **Built 2026-12-02** (B22 exists): `useSchoolTodayQuery`/`useSchoolToday` in `src/features/queries.ts`; `DateConfigGate` waits for it; `useTeacherMyClasses()` reads it itself; no screen calls `todayIso()` (only `formatTimestamp`'s same-day check). Unit-tested (1139 tests), not run on a device; live call on the phone stack pending its image rebuild |
 | 4 | Month navigation and entry: shared calendar-aware month stepper (BS month → AD range) for guardian Attendance, guardian Calendar, My Attendance and the Charts label; BS-aware date picker in JavaScript | After 2 |
 | 5 | Nepali month names and digits (i18n), `DateBadge`, week-start from the tenant | After 4 |
 | 6 | P2 hardening: `isRealIsoDate`, `encodeURIComponent` on `getGuardianAttendance`, null `publishedAt`, `localeCompare` tie order, midnight-flaky tests (fake timers) | Any time |
@@ -170,6 +170,6 @@ The date and calendar work is **not complete**. It becomes complete only when ev
 | **C-D1** | `enrolledAt` is a date or a timestamp (`BACKEND_PREREQUISITES.md` §20) | Phase 2 item `enrolledAt` | Live call on the test API | **Open** |
 | **C-D2** | Guardian notice `publishedAt` nullability | Phase 6 item null `publishedAt` | Live call on the test API | **Open** |
 | **C-D3** | `GET /attendance/staff/self` range support | Phase 4 My Attendance BS month | Live call on the test API | **Open** |
-| **B22** | Backend builds the school's-today read | Phase 3 | Backend ADR and a live call returning `{ today }` for both audiences | **Requested, not accepted** |
+| **B22** | Backend builds the school's-today read | Phase 3 | A live call returning `{ today }` for both audiences (the owner ruled no ADR is needed, 2026-12-02) | **Built 2026-12-02** in the backend (`GET /settings/tenant/today`, settings e2e 9/9 on `zn_school_test`, uncommitted); the live call for a teacher and a guardian is **open** until the phone stack serves it |
 
 Rules while these are open: no workaround is added for B22 (the device date stays and is documented as a known limit); `enrolledAt` keeps its current code but is listed as unverified; My Attendance keeps its Gregorian month stepper; `project-status.md` must keep saying "built and unit-tested, not run on a device" for every phase.

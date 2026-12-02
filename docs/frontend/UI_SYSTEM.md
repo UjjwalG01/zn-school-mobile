@@ -131,8 +131,8 @@ Same rules as the backend repo's `docs/frontend/date-system.md`:
 - Show the alternate calendar on long-press / secondary text, like the web's tooltip.
 - Decided 2026-11-02 (`docs/project/implementation-plan/date-calendar-config-audit-plan.md` §0): a Nepali-calendar
   school sees BS dates on screen (the web shows AD with a BS tooltip; this difference is deliberate); dates stay
-  `YYYY-MM-DD` (the tenant `locale` and `numberFormat` are not read); "today" will come from the server, not the
-  device clock (backend request B22, not built yet); the only tenant date input is `calendarPreference`.
+  `YYYY-MM-DD` (the tenant `locale` and `numberFormat` are not read); "today" comes from the server, not the
+  device clock (`GET /settings/tenant/today`, B22, built 2026-12-02; `DateConfigGate` also waits for it); the only tenant date input is `calendarPreference`.
 - **`DateConfigGate`** (`src/components/DateConfigGate.tsx`, built 2026-11-02, unit-tested, not seen on a device): wraps a
   date-bearing screen and blocks it until `GET /settings/tenant` has loaded (full-screen spinner; on a first-load failure a
   message with Try again; nothing when the session layer handles the error). Cached settings pass straight through. Under

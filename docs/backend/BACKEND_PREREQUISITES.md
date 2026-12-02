@@ -51,7 +51,7 @@ referred to as **B*N*** in the roadmap and status docs. Work is grouped into pac
 | B18 `componentType`                        | —                           | Requested 2026-10-23 (Section 18). **Planned 2026-10-29** (backend plan Phase 2, ADR-0078). **Built 2026-10-29, not yet deployed:** `componentType` on each component of `GET /portal/teacher/exams` |
 | B19 holiday notifications, B20 event date  | —                           | Requested 2026-10-23 (Section 18). **Backend built 2026-10-29** (backend plan Phase 3, ADR-0078; migration 0249 on the test and development databases; the dev API image is not rebuilt, so dev does not serve it yet) |
 | B21 teacher exam routine                   | —                           | Drafted 2026-10-26 (Section 19). **Planned 2026-10-29** (backend plan Phase 2, ADR-0078). **Built 2026-10-29, not yet deployed:** `GET /portal/teacher/exam-routines`; the contract is in `API_CONTRACT.md` §2; no screen is built |
-| B22 school's today                         | —                           | Requested 2026-11-02 (Section 20, Proposed; owner approved adding it to this file the same day; the backend has not seen it). Three contract checks (C-D1 to C-D3) are open in the same section |
+| B22 school's today                         | —                           | Built 2026-12-02 as `GET /settings/tenant/today` (no ADR, owner's ruling); the live call for both audiences is open. Three contract checks (C-D1 to C-D3) are open in Section 20 |
 | BT1 to BT5 bus driver app                 | —                           | BT1, BT2 and BT3 **built 2026-11-25** in the backend repo and the phone test stack; BT4, BT5 optional, not requested yet. Section 21 |
 
 ---
@@ -501,7 +501,7 @@ Planned in backend plan Phase 1 (ADR-0077, **Accepted 2026-10-29**); not built. 
 
 # 18. Header bell, marks table and dashboard chart — requests B18 to B20 (2026-10-23), proposed
 
-**Status: proposed, nothing built, nothing changed in the web/API repository.** They come from the owner's brief of 2026-10-23 (notification bell,
+**Status: B22 built 2026-12-02 (`GET /settings/tenant/today` in the backend, used by the app); C-D1 to C-D3 still open.** They come from the owner's brief of 2026-10-23 (notification bell,
 "My Attendance This Month", Theory/Practical marks table); the app work is in `docs/project/HEADER_BELL_AND_UX_PLAN.md`. Each is small and
 additive, and the app works without it (the fallback is in the third column). **Planned 2026-10-29** in the backend plan: B18 in Phase 2, B19 and B20 in Phase 3 (ADR-0078); the bell must tolerate a new notification `type` for holidays.
 
