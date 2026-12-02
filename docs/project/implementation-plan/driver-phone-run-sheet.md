@@ -49,6 +49,10 @@ Record each step as Pass, Fail or Not tested, with the phone model, the Android 
 | 25 | Profile taken away on the web while tracking, then sign out from the "Use the web app" screen | It asks first when positions are unsent (fix 5.4-B2); nothing is dropped unseen |
 | 26 | Nepali (Profile) on every driver screen | Labels translate (provisional strings); nothing is clipped |
 | 27 | A battery-saver phone (Xiaomi, Oppo, Vivo, if available), 30 minutes, screen off | Note whether the OS kills the service. If it does, the reopen in step 16 must still recover |
+| 28 | Design (A5): a trip running, look at Trips from arm's length | The banner is green with a dot; the running trip is tinted green, titled "Running now", with a large Complete button under it |
+| 29 | Switch location off in quick settings while tracking, then press "Switch location on" | Android's own dialog opens; after OK the banner goes back to green within about 30 s |
+| 30 | Complete from the Trips tab (not the trip screen) | Asks first; tracking stops; the card shows Completed |
+| 31 | During step 10 (airplane mode) with "Not sent (lost)" above 0: swipe the app away and reopen it | The same lost count shows again; after Complete and a new trip it is gone |
 
 ## Results
 

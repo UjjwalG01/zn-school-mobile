@@ -78,7 +78,7 @@ E3. **Docs.** `date-calendar-config-audit-plan.md` §8 marks Phase 3 built and �
 2. **5.4-B2** the tracking block can be bypassed from the context screens, which wipes unsent points without a confirm (Phase A2). Static.
 3. "Today" comes from the phone's clock in 14 places, so the roster can offer dates the server refuses (`ATTENDANCE_INVALID_DATE`). Fixed by Phase E.
 4. Marks entry ignores `isOptional` and `includeInResults`, so optional subjects may show for every student (F2). Unverified on a phone.
-5. The count of dropped GPS points is kept in memory only and resets when the app restarts (a known choice from 5.3). The new `countWaiting` re-reads the waiting count from disk, but there is still no equivalent for dropped points.
+5. ~~The count of dropped GPS points is kept in memory only.~~ Fixed 2026-12-03: kept on the tracking record (`TRANSPORT_DRIVER_PLAN.md` §12.2).
 6. Out-of-date status lines and a contract with no Transport section (F1). The repo rule allows calling only documented endpoints.
 7. The disclosure is an `Alert`, not its own screen. That's fine for ADR-0099 D9, but the full text needs checking against Play's prominent-disclosure wording before any release (F7).
 
@@ -106,4 +106,8 @@ E3. **Docs.** `date-calendar-config-audit-plan.md` §8 marks Phase 3 built and �
 | C 5.5 contract | Passed over HTTP 2026-12-02, `TRANSPORT_DRIVER_PLAN.md` §13 |
 | D 5.6 run sheet | Written: `implementation-plan/driver-phone-run-sheet.md`; not run |
 | E1 B22 backend | `GET /settings/tenant/today` + ENDPOINTS §4 row; settings e2e 9/9 on `zn_school_test`, mutation caught; uncommitted. Committed `9031c60`. On 3411 since 2026-12-02 (image `mobile-test-20261202` from a clean worktree of `9031c60`; DB migrated 292 to 304 after a backup); teacher and driver live calls 200; guardian call open (owner's login) |
+| F1 stale docs | Done 2026-12-02: `project-status.md` (login, guardian screens, phase rows), `GUARDIAN_V1_PLAN.md` status, `API_CONTRACT.md` driver line. `roadmap.md` (protected) diff waits for the owner |
+| F2a optional subjects | Done 2026-12-02: `isOptional`/`includeInResults` typed; Submit does not need every student for an optional subject; two info notes (en, ne). Flags seen live on 3411 (no optional subject in the test data). 7 tests added (Haiku); 4 of 4 mutations caught; full suite 125 / 1146, typecheck clean, lint 0 errors. Uncommitted |
+| A5 design pass | Critique 2026-12-02 (detector clean, about 26/40); owner accepted fixes 1-4, built 2026-12-03 (`TRANSPORT_DRIVER_PLAN.md` §12.1); not on a phone |
+| A5 follow-ups | iOS Location Services text + lost count kept across a restart, 2026-12-03 (`TRANSPORT_DRIVER_PLAN.md` §12.2); 6 of 6 mutations caught; not on a phone |
 | E2 B22 mobile | `getSchoolToday`, `useSchoolTodayQuery`/`useSchoolToday`, `DateConfigGate` waits for today, `useTeacherMyClasses()` reads it itself; Roster, calendar board, teacher Home, guardian Attendance/Calendar/Home use it; no `todayIso()` left in screens (only `formatTimestamp`'s same-day check). Full suite 125 suites / 1140 tests green, typecheck clean, lint 0 errors; 5 of 5 mutations caught (one only after an added test); docs: date plan §8/§11, `API_CONTRACT.md`, `UI_SYSTEM.md`. `BACKEND_PREREQUISITES.md` §20 (protected) awaits the owner |

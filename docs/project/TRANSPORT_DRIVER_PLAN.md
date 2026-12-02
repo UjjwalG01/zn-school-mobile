@@ -301,7 +301,7 @@ Choices that the plan did not spell out:
 - An error answer **without an error code** is not the API's (a Wi-Fi login page, a proxy): the points are kept. With a code, 4xx drops the batch, 401 and 403 wait until the app is opened.
 - `killServiceOnDestroy`: swiping the app away ends the notification and the capture (decision 3).
 - Sign-out wipes the queue and the record; a forced sign-out keeps the queue, and the same driver's next sign-in sends it.
-- The count of dropped points is kept in memory only.
+- The count of dropped points is kept in memory only. (Changed 2026-12-03: kept with the record, §12.2.)
 - `createOrder` (`src/lib/inOrder.ts`) was taken out of `tokenStore`, which uses it too.
 
 For 5.4: ask for the location and notification permissions, the disclosure, the sign-out and school-switch block (P5-5), the sign-out confirm that names
@@ -333,7 +333,29 @@ Fixed in review (2026-12-02):
 
 Checks: the 16 driver, sign-out and profile suites, 179 tests pass. Mutations by the main session: 7 of 7 caught (clock kept and cleared, the ask only with unsent points, no flush with nothing waiting, both refusals). Tests written by Haiku and reviewed. Not on a phone.
 
-Known, not changed: the disclosure says parents see the bus, but the guardian live bus is Transport Phase 6. Check its text before any release (and against Play's prominent-disclosure rules). The count of lost points still lives in memory only.
+Known, not changed: the disclosure says parents see the bus, but the guardian live bus is Transport Phase 6. Check its text before any release (and against Play's prominent-disclosure rules). The count of lost points still lives in memory only (changed 2026-12-03, §12.2).
+
+## 12.1 Design pass (A5, 2026-12-03)
+
+The `impeccable` critique (2026-12-02: detector clean, review about 26/40) found five issues. The owner accepted 1 to 4. Moving the name card (5) was not chosen.
+
+| # | Change |
+|---|---|
+| 1 | Tracking on is a green `success` banner with a dot, readable at a glance (new `Banner` tone) |
+| 2 | Start and Complete (trip) and Start and End (working hours) are `Button size="large"`: 64pt high, 19pt text |
+| 3 | The running trip card on Trips has a green tint and the title "Running now", with no status badge; a large Complete button sits under it |
+| 4 | Problems get a button: `services-off` shows "Switch location on" (Android's own dialog through `enableNetworkProviderAsync`; on iOS only the app's settings can open), `failed` shows "Try again" (refetches `me`, which restarts the updates through `followMe`). The `failed` text no longer asks the driver to pull down |
+
+Not on a phone.
+
+## 12.2 Owner follow-ups (2026-12-03)
+
+| # | Change |
+|---|---|
+| 1 | **iPhone, location switched off.** iOS lets an app open only its own settings page, never Location Services (a platform limit, not a fault of the app). On iOS the `services-off` banner says the way there ("Press Open settings, go back to the first page of Settings, then Privacy & Security → Location Services") and the button reads "Open settings"; it still asks `me` again afterwards. Android is unchanged |
+| 2 | **The lost count survives a restart.** It is kept on the tracking record (`zn-tracking`, field `dropped`), read back with it, and saved with every count. The same session goes on counting; a new session starts at 0; stopping (completed, ended, closed on the server) sets it to 0; a sign-out by the person removes the record. `countDropped` moved from `queue.ts` to `record.ts` |
+
+Tests (Haiku): 4 expectations updated, 7 tests added; 6 of 6 mutations caught; full suite 127 suites / 1169 tests, typecheck clean, lint 0 errors. Not on a phone; no iPhone build exists.
 
 # 13. Step 5.5: contract over HTTP (2026-12-02)
 
