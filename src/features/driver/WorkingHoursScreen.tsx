@@ -68,6 +68,7 @@ function WorkingHours() {
                   </View>
                 </Card>
                 <Button
+                  size="large"
                   title={t('driver.hours.end')}
                   loading={busy}
                   onPress={() => void run(() => finishWorkingHours(queryClient, tenantId, open.id))}
@@ -85,6 +86,7 @@ function WorkingHours() {
                 />
                 <Text tone="muted">{t('driver.hours.limit', { hours: Number((data.workingHoursMaxMinutes / 60).toFixed(1)) })}</Text>
                 <Button
+                  size="large"
                   title={t('driver.hours.start')}
                   loading={busy}
                   disabled={vehicleId === null || data.driver.ineligibleReason !== null || data.openSession !== null}

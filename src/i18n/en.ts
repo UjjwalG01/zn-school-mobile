@@ -140,7 +140,11 @@ export const en = {
   'driver.problem.permission': 'The app may not use the location. Allow it in the settings, or the position of the bus is not sent.',
   'driver.problem.precise-off': 'Precise location is off. Switch it on in the settings for this app.',
   'driver.problem.services-off': 'Location is switched off on this phone. Switch it on.',
-  'driver.problem.failed': 'The position could not be read. Pull down to try again; if this stays, close the app and open it again.',
+  'driver.problem.failed': 'The position could not be read. Press Try again; if this stays, close the app and open it again.',
+  'driver.tracking.turnOn': 'Switch location on',
+  'driver.problem.services-off-ios':
+    'Location Services is switched off on this iPhone. Press Open settings, go back to the first page of Settings, then Privacy & Security → Location Services, and switch it on.',
+  'driver.trips.runningNow': 'Running now',
   'driver.problem.clock': "This phone's time is wrong, so its positions are refused. Set the time automatically in the settings.",
   'driver.leave.title': 'Tracking is on',
   'driver.leave.body': 'Complete the trip or end working hours first.',

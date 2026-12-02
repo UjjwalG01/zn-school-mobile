@@ -1,12 +1,15 @@
 // Driver home (TRANSPORT_DRIVER_PLAN §4.3): who drives and whether they may, the tracking banner, and the trips (today's, plus a
 // running one of an earlier day). A trip opens its own screen, where it is started and completed.
+import { useQueryClient } from '@tanstack/react-query';
 import { Redirect, useRouter } from 'expo-router';
+import { Fragment, useState } from 'react';
 import { View } from 'react-native';
 
 import type { DriverTrip } from '../../api/driver';
 import { useDriverMe } from '../../auth/queries';
 import { useSession } from '../../auth/session';
 import { Banner } from '../../components/Banner';
+import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { DateConfigGate } from '../../components/DateConfigGate';
 import { QueryState } from '../../components/QueryState';
@@ -17,6 +20,7 @@ import { type MessageKey, t } from '../../i18n';
 import { formatDate } from '../../lib/date';
 import { useTheme } from '../../theme/useTheme';
 import { useCalendar } from '../queries';
+import { finishTrip } from './actions';
 import { useDriverTrips } from './queries';
 import { TrackingBanner } from './TrackingBanner';
 
@@ -37,14 +41,27 @@ export default function DriverHomeScreen() {
 }
 
 function DriverHome() {
-  const { spacing } = useTheme();
+  const { colors, spacing } = useTheme();
   const router = useRouter();
   const calendar = useCalendar();
-  const me = useDriverMe(useSession().tenantId);
+  const queryClient = useQueryClient();
+  const { tenantId } = useSession();
+  const me = useDriverMe(tenantId);
+  const [busy, setBusy] = useState(false);
   const trips = useDriverTrips();
   // The profile was taken away: resolving again leads to another shell, or to "Use the web app".
   if (me.data === null) return <Redirect href="/resolve" />;
   const driver = me.data?.driver;
+  // The running trip is completed from here too: the driver's one job when the run ends.
+  const complete = async (trip: DriverTrip) => {
+    if (!me.data || !tenantId) return;
+    setBusy(true);
+    try {
+      await finishTrip(queryClient, tenantId, trip, me.data.gps);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Screen
@@ -69,26 +86,33 @@ function DriverHome() {
         {[...(trips.data ?? [])]
           .sort((a, b) => Number(b.status === 'in_progress') - Number(a.status === 'in_progress'))
           .map((trip) => {
-          const status = TRIP_STATUS[trip.status];
-          return (
-            <Card
-              key={trip.id}
-              onPress={() => router.push({ pathname: '/driver/trip/[id]', params: { id: trip.id } })}
-              accessibilityLabel={`${trip.routeName}, ${trip.departureTime}, ${t(status.label)}`}
-            >
-              <View style={{ gap: spacing.xs }}>
-                <Text variant="bodyLarge">{trip.routeName}</Text>
-                <Text tone="muted">
-                  {t('driver.trip.times', { from: trip.departureTime, to: trip.endTime })} · {trip.vehicleName}
-                </Text>
-                {me.data && trip.serviceDate !== me.data.today ? (
-                  <Text tone="muted">{t('driver.trips.earlier', { date: formatDate(trip.serviceDate, calendar) })}</Text>
+            const status = TRIP_STATUS[trip.status];
+            const running = trip.status === 'in_progress';
+            return (
+              <Fragment key={trip.id}>
+                <Card
+                  tint={running ? colors.success : undefined}
+                  onPress={() => router.push({ pathname: '/driver/trip/[id]', params: { id: trip.id } })}
+                  accessibilityLabel={`${trip.routeName}, ${trip.departureTime}, ${t(status.label)}`}
+                >
+                  <View style={{ gap: spacing.xs }}>
+                    {running ? <Text variant="title">{t('driver.trips.runningNow')}</Text> : null}
+                    <Text variant="bodyLarge">{trip.routeName}</Text>
+                    <Text tone="muted">
+                      {t('driver.trip.times', { from: trip.departureTime, to: trip.endTime })} · {trip.vehicleName}
+                    </Text>
+                    {me.data && trip.serviceDate !== me.data.today ? (
+                      <Text tone="muted">{t('driver.trips.earlier', { date: formatDate(trip.serviceDate, calendar) })}</Text>
+                    ) : null}
+                    {running ? null : <StatusBadge label={t(status.label)} tone={status.tone} />}
+                  </View>
+                </Card>
+                {running && me.data ? (
+                  <Button size="large" title={t('driver.trip.complete')} loading={busy} onPress={() => void complete(trip)} />
                 ) : null}
-                <StatusBadge label={t(status.label)} tone={status.tone} />
-              </View>
-            </Card>
-          );
-        })}
+              </Fragment>
+            );
+          })}
       </QueryState>
     </Screen>
   );

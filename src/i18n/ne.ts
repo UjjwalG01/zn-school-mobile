@@ -142,7 +142,11 @@ export const ne: Record<MessageKey, string> = {
   'driver.problem.permission': 'एपलाई स्थान प्रयोग गर्ने अनुमति छैन। सेटिङमा अनुमति दिनुहोस्, नत्र बसको स्थान पठाइँदैन।',
   'driver.problem.precise-off': 'सटीक स्थान बन्द छ। यो एपका लागि सेटिङमा खोल्नुहोस्।',
   'driver.problem.services-off': 'यो फोनमा स्थान बन्द छ। खोल्नुहोस्।',
-  'driver.problem.failed': 'स्थान पढ्न सकिएन। फेरि प्रयास गर्न तल तान्नुहोस्; यस्तै रहे एप बन्द गरेर फेरि खोल्नुहोस्।',
+  'driver.problem.failed': 'स्थान पढ्न सकिएन। "फेरि प्रयास गर्नुहोस्" थिच्नुहोस्; यस्तै रहे एप बन्द गरेर फेरि खोल्नुहोस्।',
+  'driver.tracking.turnOn': 'स्थान खोल्नुहोस्',
+  'driver.problem.services-off-ios':
+    'यो iPhone मा Location Services बन्द छ। सेटिङ खोल्नुहोस् थिच्नुहोस्, सेटिङको पहिलो पृष्ठमा फर्कनुहोस्, अनि Privacy & Security → Location Services मा गएर खोल्नुहोस्।',
+  'driver.trips.runningNow': 'अहिले चलिरहेको',
   'driver.problem.clock': 'यो फोनको समय गलत छ, त्यसैले यसका स्थानहरू अस्वीकार गरिन्छन्। सेटिङमा समय स्वचालित बनाउनुहोस्।',
   'driver.leave.title': 'ट्र्याकिङ खुला छ',
   'driver.leave.body': 'पहिले यात्रा सम्पन्न गर्नुहोस् वा काम गर्ने समय अन्त्य गर्नुहोस्।',

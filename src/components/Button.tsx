@@ -4,6 +4,8 @@ import { DISABLED_OPACITY, MIN_TOUCH_TARGET } from '../theme/tokens';
 import { useTheme } from '../theme/useTheme';
 import { Text } from './Text';
 
+const LARGE_TARGET = 64;
+
 export interface ButtonProps {
   title: string;
   onPress: () => void;
@@ -14,9 +16,11 @@ export interface ButtonProps {
   disabled?: boolean;
   /** A `link` on the brand-coloured header (the shell switcher): light text instead of the accent. */
   inverse?: boolean;
+  /** `large`: the one main action of a screen used at a glance or in a hurry (the driver's Start and Complete): 64pt, bigger text. */
+  size?: 'large';
 }
 
-export function Button({ title, onPress, variant = 'primary', loading, disabled, inverse }: ButtonProps) {
+export function Button({ title, onPress, variant = 'primary', loading, disabled, inverse, size }: ButtonProps) {
   const { colors, spacing, radius } = useTheme();
   const inactive = disabled || loading;
   const primary = variant === 'primary';
@@ -30,7 +34,7 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
       style={({ pressed }) => [
         styles.base,
         {
-          minHeight: MIN_TOUCH_TARGET,
+          minHeight: size === 'large' ? LARGE_TARGET : MIN_TOUCH_TARGET,
           paddingHorizontal: spacing.lg,
           gap: spacing.sm,
           borderRadius: radius.pill,
@@ -43,7 +47,7 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
       <Text
         variant="bodyLarge"
         tone={primary ? 'default' : inverse ? 'inverse' : 'brand'}
-        style={[styles.title, primary && { color: colors.onAccent }]}
+        style={[styles.title, size === 'large' && styles.large, primary && { color: colors.onAccent }]}
       >
         {title}
       </Text>
@@ -54,4 +58,5 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
 const styles = StyleSheet.create({
   base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   title: { fontWeight: '600', textAlign: 'center' },
+  large: { fontSize: 19, lineHeight: 25 },
 });

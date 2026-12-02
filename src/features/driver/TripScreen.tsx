@@ -87,6 +87,7 @@ function Trip() {
                   <Text tone="muted">{t('driver.trip.startFrom', { time: at(Date.parse(trip.startAllowedFrom)) })}</Text>
                 ) : null}
                 <Button
+                  size="large"
                   title={t('driver.trip.start')}
                   loading={busy}
                   disabled={me.data.driver.ineligibleReason !== null}
@@ -95,7 +96,7 @@ function Trip() {
               </>
             ) : null}
             {trip.status === 'in_progress' && me.data ? (
-              <Button title={t('driver.trip.complete')} loading={busy} onPress={() => void act(finishTrip)} />
+              <Button size="large" title={t('driver.trip.complete')} loading={busy} onPress={() => void act(finishTrip)} />
             ) : null}
 
             {sendingHere ? (

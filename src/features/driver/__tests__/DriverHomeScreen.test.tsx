@@ -7,6 +7,7 @@ import { type DriverMe, type DriverTrip, getDriverMe, getDriverTrips } from '../
 import { getSchoolToday, getTenantSettings } from '../../../api/settings';
 import { driverMeKey } from '../../../auth/queries';
 import { resetSessionForTests, selectTenant } from '../../../auth/session';
+import { finishTrip } from '../actions';
 import DriverHomeScreen from '../DriverHomeScreen';
 
 const mockRedirect = jest.fn();
@@ -21,6 +22,7 @@ jest.mock('../../../api/driver');
 jest.mock('../../../api/settings');
 // The follow hook of the profile query starts and stops the phone's position: its own tests cover that.
 jest.mock('../gps/controller', () => ({ followMe: jest.fn(async () => undefined) }));
+jest.mock('../actions', () => ({ finishTrip: jest.fn(async () => true) }));
 
 const ME: DriverMe = {
   driver: { id: 'd1', fullName: 'Ram Thapa', staffCode: 'DRV-01', ineligibleReason: null },
@@ -108,5 +110,47 @@ describe('driver home', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy());
     await userEvent.setup().press(screen.getByRole('button', { name: 'Try again' }));
     expect(getDriverMe).toHaveBeenCalledTimes(2);
+  });
+
+  describe('running trip', () => {
+    const trip = (status: DriverTrip['status']) =>
+      ({
+        id: 'T1',
+        routeName: 'Ring Road',
+        status,
+        serviceDate: '2026-11-25',
+        departureTime: '07:00',
+        endTime: '07:45',
+        vehicleName: 'Bus',
+      }) as DriverTrip;
+
+    it('shows the running title, no status badge, and the Complete trip button', async () => {
+      jest.mocked(getDriverTrips).mockResolvedValue([trip('in_progress')]);
+      await render(<DriverHomeScreen />, { wrapper });
+
+      await waitFor(() => expect(screen.getByText('Running now')).toBeTruthy());
+      expect(screen.queryByText('Running')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Complete trip' })).toBeTruthy();
+    });
+
+    it('a scheduled trip shows neither the running title nor the Complete button', async () => {
+      jest.mocked(getDriverTrips).mockResolvedValue([trip('scheduled')]);
+      await render(<DriverHomeScreen />, { wrapper });
+
+      await waitFor(() => expect(screen.getByText('Ring Road')).toBeTruthy());
+      expect(screen.queryByText('Running now')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Complete trip' })).toBeNull();
+    });
+
+    it('pressing Complete trip finishes the running trip with the driver gps settings', async () => {
+      const running = trip('in_progress');
+      jest.mocked(getDriverTrips).mockResolvedValue([running]);
+      await render(<DriverHomeScreen />, { wrapper });
+
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Complete trip' })).toBeTruthy());
+      await userEvent.setup().press(screen.getByRole('button', { name: 'Complete trip' }));
+
+      expect(finishTrip).toHaveBeenCalledWith(client, 't1', running, ME.gps);
+    });
   });
 });
