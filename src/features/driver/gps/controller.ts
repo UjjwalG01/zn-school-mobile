@@ -62,6 +62,8 @@ async function begin(tenantId: string, session: DriverSession, gps: DriverMe['gp
     expiresAt: session.expiresAt,
     gps,
     on: true,
+    // The same session goes on counting; another starts at 0.
+    dropped: before?.sessionId === session.id ? (before.dropped ?? 0) : 0,
   });
   const problem = await startUpdates(gps);
   setTracking({ problem, elsewhere: null });
@@ -71,7 +73,8 @@ async function begin(tenantId: string, session: DriverSession, gps: DriverMe['gp
 async function end(): Promise<void> {
   const record = await loadRecord().catch(() => null);
   changedAt = Date.now();
-  if (record?.on) await saveRecord({ ...record, on: false });
+  // Stopped (completed, ended, closed on the server): the lost count of that session is done with.
+  if (record?.on) await saveRecord({ ...record, on: false, dropped: 0 });
   setTracking({ problem: null });
   try {
     if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) await Location.stopLocationUpdatesAsync(LOCATION_TASK);

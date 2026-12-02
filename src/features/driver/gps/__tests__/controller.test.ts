@@ -122,6 +122,7 @@ describe('controller: start', () => {
       expiresAt: EXPIRES,
       gps: GPS,
       on: true,
+      dropped: 0,
     });
     expect(loc.startLocationUpdatesAsync).toHaveBeenCalledTimes(1);
     const [task, options] = jest.mocked(loc.startLocationUpdatesAsync).mock.calls[0]!;
@@ -518,6 +519,38 @@ describe('controller: the clock of the last change, the other school, and who fl
     await waitForCalls(() => jest.mocked(api.sendLocations).mock.calls.length);
 
     expect(api.sendLocations).toHaveBeenCalledWith('S1', [point(1)]);
+  });
+});
+
+describe('controller: the lost count of a session (dropped)', () => {
+  it('the same session keeps its count when it is followed again', async () => {
+    await controller.startTracking('t1', sess('S1'), GPS);
+    tracking.countDropped(5);
+
+    await controller.followMe('t1', me(sess('S1')), clock);
+
+    expect(tracking.getTracking().dropped).toBe(5);
+    expect(await stored()).toMatchObject({ sessionId: 'S1', on: true, dropped: 5 });
+  });
+
+  it('another session starts at 0', async () => {
+    await controller.startTracking('t1', sess('S1'), GPS);
+    tracking.countDropped(5);
+
+    await controller.startTracking('t1', sess('S2'), GPS);
+
+    expect(tracking.getTracking().dropped).toBe(0);
+    expect(await stored()).toMatchObject({ sessionId: 'S2', on: true, dropped: 0 });
+  });
+
+  it('stopping resets the count and stores the record off', async () => {
+    await controller.startTracking('t1', sess('S1'), GPS);
+    tracking.countDropped(5);
+
+    await controller.stopTracking();
+
+    expect(tracking.getTracking().dropped).toBe(0);
+    expect(await stored()).toMatchObject({ sessionId: 'S1', on: false, dropped: 0 });
   });
 });
 

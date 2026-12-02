@@ -1,4 +1,5 @@
-// What this phone tracks: the record on disk (it survives a restart) and the numbers the driver screens show (memory only).
+// What this phone tracks: the record on disk (it survives a restart) and the numbers the driver screens show (memory only, except
+// the lost count, which is kept with the record).
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
@@ -13,6 +14,8 @@ export interface TrackingRecord {
   expiresAt: string;
   gps: DriverMe['gps'];
   on: boolean;
+  /** Points of this session lost for good; 0 again when another session starts or this one stops. */
+  dropped?: number;
 }
 
 /** Why positions do not come (or are refused: `clock`, the phone's time is ahead) although tracking is on. */
@@ -27,7 +30,7 @@ export interface TrackingStatus {
   lastUploadAt: number | null;
   /** Points on the phone that the server has not taken yet. */
   waiting: number;
-  // ponytail: counted since the app started, not on disk; store it with the record if the number must survive a restart.
+  /** Mirrors `record.dropped`, so it survives a restart. */
   dropped: number;
 }
 
@@ -70,7 +73,8 @@ export async function loadRecord(): Promise<TrackingRecord | null> {
     if (!loaded) {
       loaded = true;
       try {
-        setTracking({ record: raw ? (JSON.parse(raw) as TrackingRecord) : null });
+        const record = raw ? (JSON.parse(raw) as TrackingRecord) : null;
+        setTracking({ record, dropped: record?.dropped ?? 0 });
       } catch {
         // Unreadable: as if nothing was tracked; `me` says what is open.
       }
@@ -81,13 +85,20 @@ export async function loadRecord(): Promise<TrackingRecord | null> {
 
 export async function saveRecord(record: TrackingRecord | null): Promise<void> {
   loaded = true;
-  setTracking({ record });
+  setTracking({ record, dropped: record?.dropped ?? 0 });
   try {
     if (record) await AsyncStorage.setItem(KEY, JSON.stringify(record));
     else await AsyncStorage.removeItem(KEY);
   } catch {
     // Kept in memory; after a restart the open session shows as "elsewhere".
   }
+}
+
+/** Points lost for good (storage full, over the limits, refused for ever): counted on the record, so a restart keeps the number. */
+export function countDropped(count: number): void {
+  const dropped = status.dropped + count;
+  if (status.record) void saveRecord({ ...status.record, dropped });
+  else setTracking({ dropped });
 }
 
 /** Test seam. */

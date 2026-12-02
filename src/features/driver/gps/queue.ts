@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { LocationPoint } from '../../../api/driver';
 import { createOrder } from '../../../lib/inOrder';
 import { newUuid } from '../../../lib/uuid';
-import { getTracking, setTracking } from './record';
+import { countDropped, getTracking, setTracking } from './record';
 
 const PREFIX = 'gpsq:';
 export const MAX_POINTS = 2_000;
@@ -46,8 +46,6 @@ async function queuedKeys(): Promise<QueuedKey[]> {
     })
     .sort((a, b) => a.sequence - b.sequence);
 }
-
-export const countDropped = (count: number) => setTracking({ dropped: getTracking().dropped + count });
 
 export async function removePoints(keys: string[]): Promise<void> {
   if (keys.length > 0) await AsyncStorage.multiRemove(keys);

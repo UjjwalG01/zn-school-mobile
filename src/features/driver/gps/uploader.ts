@@ -2,8 +2,8 @@
 import { type IngestionResult, sendLocations } from '../../../api/driver';
 import { ApiError } from '../../../api/errors';
 import { getSession } from '../../../auth/session';
-import { countDropped, nextBatch, removePoints } from './queue';
-import { getTracking, setTracking } from './record';
+import { nextBatch, removePoints } from './queue';
+import { countDropped, getTracking, setTracking } from './record';
 
 const FIRST_DELAY_MS = 5_000;
 export const MAX_DELAY_MS = 2 * 60_000;

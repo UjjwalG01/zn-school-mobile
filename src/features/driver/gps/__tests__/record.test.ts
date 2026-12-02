@@ -64,3 +64,41 @@ describe('record: loading and saving', () => {
     expect(await tracking.loadRecord()).toMatchObject({ sessionId: 'NEW' });
   });
 });
+
+describe('record: the lost count (dropped)', () => {
+  // Let the un-awaited save of countDropped reach the storage.
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('countDropped with a record persists dropped under zn-tracking and sets status.dropped', async () => {
+    await tracking.saveRecord(rec('S1'));
+
+    tracking.countDropped(3);
+    await settle();
+
+    expect(tracking.getTracking().dropped).toBe(3);
+    expect(JSON.parse((await AsyncStorage.getItem('zn-tracking')) ?? 'null')).toMatchObject({ sessionId: 'S1', dropped: 3 });
+  });
+
+  it('after a restart, loadRecord brings the stored count back', async () => {
+    await tracking.saveRecord(rec('S1'));
+    tracking.countDropped(3);
+    await settle();
+
+    // The restart: the in-memory state is gone, the storage is not.
+    tracking.resetTrackingForTests();
+    await tracking.loadRecord();
+
+    expect(tracking.getTracking().dropped).toBe(3);
+  });
+
+  it('countDropped with no record changes memory only and writes nothing', async () => {
+    const writesBefore = jest.mocked(AsyncStorage.setItem).mock.calls.length;
+
+    tracking.countDropped(2);
+    await settle();
+
+    expect(tracking.getTracking().dropped).toBe(2);
+    expect(jest.mocked(AsyncStorage.setItem).mock.calls.length).toBe(writesBefore);
+    expect(await AsyncStorage.getItem('zn-tracking')).toBeNull();
+  });
+});
