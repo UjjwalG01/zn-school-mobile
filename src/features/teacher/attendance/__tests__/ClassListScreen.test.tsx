@@ -4,12 +4,11 @@ import type { ReactNode } from 'react';
 
 import { ApiError, NETWORK_ERROR_CODE } from '../../../../api/errors';
 import { getTeacherMyClasses } from '../../../../api/portal';
-import { getTenantSettings } from '../../../../api/settings';
+import { getSchoolToday, getTenantSettings } from '../../../../api/settings';
 import { getMySchools } from '../../../../api/tenancy';
 import type { TeacherMyClasses } from '../../../../api/types/portal';
 import { resetSessionForTests, selectTenant } from '../../../../auth/session';
-import { todayIso } from '../../../../lib/date';
-import { tenantSettingsKey } from '../../../queries';
+import { schoolTodayKey, tenantSettingsKey } from '../../../queries';
 import { teacherMyClassesKey } from '../../queries';
 import ClassListScreen from '../ClassListScreen';
 
@@ -47,6 +46,7 @@ beforeEach(() => {
   jest.mocked(getTeacherMyClasses).mockResolvedValue(TWO_CLASSES);
   jest.mocked(getMySchools).mockResolvedValue([]);
   jest.mocked(getTenantSettings).mockResolvedValue({ calendarPreference: 'gregorian' });
+  jest.mocked(getSchoolToday).mockResolvedValue('2031-05-17');
 });
 
 afterEach(() => {
@@ -60,7 +60,7 @@ describe('Attendance class list', () => {
 
     await waitFor(() => expect(screen.getByText('Class 8 · A')).toBeTruthy());
     expect(screen.getByText('Class 6')).toBeTruthy();
-    expect(getTeacherMyClasses).toHaveBeenCalledWith(todayIso());
+    expect(getTeacherMyClasses).toHaveBeenCalledWith('2031-05-17');
     expect(screen.queryByText('You can mark any class')).toBeNull();
   });
 
@@ -122,7 +122,8 @@ describe('Attendance class list', () => {
   });
 
   it('makes no request when the classes are already cached (Home loaded them)', async () => {
-    client.setQueryData(teacherMyClassesKey('t1', todayIso()), TWO_CLASSES);
+    client.setQueryData(schoolTodayKey('t1'), '2031-05-17');
+    client.setQueryData(teacherMyClassesKey('t1', '2031-05-17'), TWO_CLASSES);
     await render(<ClassListScreen />, { wrapper });
 
     expect(screen.getByText('Class 8 · A')).toBeTruthy();
@@ -131,7 +132,8 @@ describe('Attendance class list', () => {
 
   it('keeps the cached list and says it is saved data when a refresh fails offline', async () => {
     client.setQueryData(tenantSettingsKey('t1'), { calendarPreference: 'gregorian' });
-    client.setQueryData(teacherMyClassesKey('t1', todayIso()), TWO_CLASSES, {
+    client.setQueryData(schoolTodayKey('t1'), '2031-05-17');
+    client.setQueryData(teacherMyClassesKey('t1', '2031-05-17'), TWO_CLASSES, {
       updatedAt: Date.now() - 60 * 60 * 1000,
     });
     jest.mocked(getTeacherMyClasses).mockRejectedValue(new ApiError(0, 'offline', NETWORK_ERROR_CODE));

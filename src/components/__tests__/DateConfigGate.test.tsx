@@ -4,12 +4,15 @@ import type { ReactElement } from 'react';
 import { Text } from 'react-native';
 
 import { ApiError, NETWORK_ERROR_CODE } from '../../api/errors';
-import { getTenantSettings } from '../../api/settings';
+import { getSchoolToday, getTenantSettings } from '../../api/settings';
 import { resetSessionForTests, selectTenant } from '../../auth/session';
-import { useCalendar } from '../../features/queries';
+import { useCalendar, useSchoolToday } from '../../features/queries';
 import { DateConfigGate } from '../DateConfigGate';
 
 jest.mock('../../api/settings');
+
+// A date that is not the machine's: a phone-date leak would not match it.
+const SERVER_TODAY = '2031-05-17';
 
 let client: QueryClient;
 const renderGate = (children: ReactElement = <Text>content</Text>) =>
@@ -23,10 +26,15 @@ function Calendar() {
   return <Text>{useCalendar()}</Text>;
 }
 
+function Today() {
+  return <Text>{useSchoolToday()}</Text>;
+}
+
 beforeEach(() => {
   resetSessionForTests();
   selectTenant('t1');
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  jest.mocked(getSchoolToday).mockResolvedValue(SERVER_TODAY);
 });
 
 afterEach(() => {
@@ -41,9 +49,31 @@ describe('DateConfigGate', () => {
     expect(await screen.findByText('nepali')).toBeTruthy();
   });
 
+  it('renders children only when both settings and the school today are loaded', async () => {
+    jest.mocked(getTenantSettings).mockResolvedValue({ calendarPreference: 'nepali' });
+    await renderGate(
+      <>
+        <Calendar />
+        <Today />
+      </>,
+    );
+    expect(await screen.findByText(SERVER_TODAY)).toBeTruthy();
+    expect(screen.getByText('nepali')).toBeTruthy();
+    expect(getSchoolToday).toHaveBeenCalledTimes(1);
+  });
+
   it('blocks the screen while loading', async () => {
     jest.mocked(getTenantSettings).mockReturnValue(new Promise(() => undefined));
     await renderGate();
+    expect(screen.queryByText('content')).toBeNull();
+    expect(screen.getAllByText('Loading…').length).toBeGreaterThan(0);
+  });
+
+  it('keeps loading while the school today is pending, even with settings loaded', async () => {
+    jest.mocked(getTenantSettings).mockResolvedValue({ calendarPreference: 'gregorian' });
+    jest.mocked(getSchoolToday).mockReturnValue(new Promise(() => undefined));
+    await renderGate();
+    await waitFor(() => expect(getSchoolToday).toHaveBeenCalled());
     expect(screen.queryByText('content')).toBeNull();
     expect(screen.getAllByText('Loading…').length).toBeGreaterThan(0);
   });
@@ -58,6 +88,19 @@ describe('DateConfigGate', () => {
     await fireEvent.press(retry);
     expect(await screen.findByText('content')).toBeTruthy();
     expect(getTenantSettings).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the failed screen when the school today fails, and Retry asks the server again', async () => {
+    jest.mocked(getTenantSettings).mockResolvedValue({ calendarPreference: 'gregorian' });
+    jest.mocked(getSchoolToday).mockRejectedValueOnce(new ApiError(500, 'x'));
+    await renderGate();
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.queryByText('content')).toBeNull();
+
+    await fireEvent.press(retry);
+    expect(await screen.findByText('content')).toBeTruthy();
+    expect(getSchoolToday).toHaveBeenCalledTimes(2);
+    expect(getTenantSettings).toHaveBeenCalledTimes(1);
   });
 
   it('says the server is unreachable when offline with nothing cached', async () => {

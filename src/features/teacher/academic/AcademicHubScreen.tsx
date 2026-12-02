@@ -13,7 +13,6 @@ import { Screen } from '../../../components/Screen';
 import { StatusBadge } from '../../../components/StatusBadge';
 import { Text } from '../../../components/Text';
 import { t } from '../../../i18n';
-import { todayIso } from '../../../lib/date';
 import { useTheme } from '../../../theme/useTheme';
 import { useRefreshSchoolsOnFeatureDenied } from '../../featureDenied';
 import { menuHref } from '../../routes';
@@ -52,7 +51,7 @@ export default function AcademicHubScreen() {
   const showAttendance = ctx !== null && isFeatureVisible(TEACHER_ATTENDANCE_ACCESS, ctx);
 
   // Both reads are already cached by Home, so opening the hub is free when warm.
-  const classes = useTeacherMyClasses(todayIso());
+  const classes = useTeacherMyClasses();
   const exams = useTeacherExams(showMarks);
   const cards = useMemo(
     () => (showMarks ? buildExamCards(exams.data ?? []) : []),

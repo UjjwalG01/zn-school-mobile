@@ -11,7 +11,6 @@ import { QueryState, queryView } from '../../../components/QueryState';
 import { Screen } from '../../../components/Screen';
 import { Text } from '../../../components/Text';
 import { t } from '../../../i18n';
-import { todayIso } from '../../../lib/date';
 import { useTheme } from '../../../theme/useTheme';
 import { useRefreshSchoolsOnFeatureDenied } from '../../featureDenied';
 import { useManualRefresh } from '../../useManualRefresh';
@@ -19,7 +18,7 @@ import { useTeacherMyClasses } from '../queries';
 import { buildAssignmentSections } from './assignmentsModel';
 
 export default function AssignmentsScreen() {
-  const query = useTeacherMyClasses(todayIso());
+  const query = useTeacherMyClasses();
   useRefreshSchoolsOnFeatureDenied(query.error);
   const { refreshing, onRefresh } = useManualRefresh(() => query.refetch());
   const sections = useMemo(() => (query.data ? buildAssignmentSections(query.data) : []), [query.data]);

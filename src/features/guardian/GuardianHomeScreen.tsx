@@ -17,13 +17,13 @@ import { StatusBadge } from '../../components/StatusBadge';
 import { Stepper } from '../../components/Stepper';
 import { Text } from '../../components/Text';
 import { t } from '../../i18n';
-import { formatDayMonth, todayIso } from '../../lib/date';
+import { formatDayMonth } from '../../lib/date';
 import { formatMoney } from '../../lib/money';
 import { gutter, iconSize, withAlpha } from '../../theme/tokens';
 import { useTheme } from '../../theme/useTheme';
 import { itemsOn, layoutMonth, type MonthRef, monthOf, shiftMonthRef } from '../calendar/calendarModel';
 import { MonthGrid } from '../calendar/MonthGrid';
-import { useTenantSettings } from '../queries';
+import { useSchoolTodayQuery, useTenantSettings } from '../queries';
 import { useGuardianChild } from './GuardianChildContext';
 import { GUARDIAN_NOTICES_HREF, guardianCalendarHref, guardianStudentHref } from './routes';
 import { useGuardianAdvance, useGuardianCalendar, useGuardianNotices } from './queries';
@@ -104,12 +104,20 @@ function UpcomingRow({ item, calendar }: { item: CalendarItem; calendar: 'gregor
 
 /** The school's month with the tapped day's events under it. Month reads are keyed by the month's window (Daily class). */
 function CalendarBlock() {
+  // The school's today (B22), never the phone's: the block shows once it is known.
+  const today = useSchoolTodayQuery().data;
+  return today ? <CalendarMonth today={today} /> : null;
+}
+
+function CalendarMonth({ today }: { today: string }) {
   const router = useRouter();
   const { spacing } = useTheme();
   const calendar = useTenantSettings().data?.calendarPreference ?? 'gregorian';
-  const today = todayIso();
-  const [ref, setRef] = useState<MonthRef>(() => monthOf(today, calendar));
-  const [selected, setSelected] = useState(today);
+  // Derived until the guardian moves: a fresher today (after a cold start) moves the month and the day with it.
+  const [pickedRef, setRef] = useState<MonthRef | null>(null);
+  const [picked, setSelected] = useState<string | null>(null);
+  const ref = pickedRef ?? monthOf(today, calendar);
+  const selected = picked ?? today;
   const layout = layoutMonth(ref, calendar);
   const query = useGuardianCalendar(layout.first, layout.last);
   const items = query.data?.items ?? [];

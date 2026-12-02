@@ -11,13 +11,13 @@ import { QueryState } from '../../components/QueryState';
 import { Stepper } from '../../components/Stepper';
 import { StatusBadge, type BadgeTone } from '../../components/StatusBadge';
 import { Text } from '../../components/Text';
-import { formatDate, formatMonth, shiftMonth, todayIso } from '../../lib/date';
+import { formatDate, formatMonth, shiftMonth } from '../../lib/date';
 import { t, type MessageKey } from '../../i18n';
 import { useTheme } from '../../theme/useTheme';
 import { STATUS_TONE } from '../../lib/attendanceStatus';
 import { ChildFrame, useGuardianChild } from './GuardianChildContext';
 import { useGuardianAttendance } from './queries';
-import { useTenantSettings } from '../queries';
+import { useSchoolTodayQuery, useTenantSettings } from '../queries';
 
 /** The server's status word → the shared attendance tone (one mapping for every attendance list). */
 const toneOf = (status: string): BadgeTone | undefined =>
@@ -37,8 +37,6 @@ const KIND_WORD: Record<string, MessageKey> = {
   holiday: 'guardian.attendance.kind.holiday',
 };
 
-/** The current AD month as `YYYY-MM`; the stepper never goes past it. */
-const currentMonth = () => todayIso().slice(0, 7);
 
 function EnrollmentBlock({
   enrollment,
@@ -123,24 +121,31 @@ function AttendanceBody({ month }: { month: string }) {
 }
 
 export default function GuardianAttendanceScreen() {
-  const [month, setMonth] = useState(currentMonth);
-  const now = currentMonth();
+  // The stepper never goes past the school's current month (B22: its today, never the phone's).
+  const today = useSchoolTodayQuery();
+  const now = today.data?.slice(0, 7);
+  const [picked, setMonth] = useState<string | null>(null);
+  const month = picked ?? now;
   return (
     <ChildFrame>
-      {() => (
-        <View style={{ gap: 12 }}>
-          <Stepper
-            label={formatMonth(month)}
-            previousLabel={t('guardian.attendance.previousMonth')}
-            nextLabel={t('guardian.attendance.nextMonth')}
-            canGoBack
-            canGoForward={month < now}
-            onPrevious={() => setMonth((m) => shiftMonth(m, -1))}
-            onNext={() => setMonth((m) => shiftMonth(m, 1))}
-          />
-          <AttendanceBody month={month} />
-        </View>
-      )}
+      {() =>
+        now && month ? (
+          <View style={{ gap: 12 }}>
+            <Stepper
+              label={formatMonth(month)}
+              previousLabel={t('guardian.attendance.previousMonth')}
+              nextLabel={t('guardian.attendance.nextMonth')}
+              canGoBack
+              canGoForward={month < now}
+              onPrevious={() => setMonth(shiftMonth(month, -1))}
+              onNext={() => setMonth(shiftMonth(month, 1))}
+            />
+            <AttendanceBody month={month} />
+          </View>
+        ) : (
+          <QueryState query={today}>{null}</QueryState>
+        )
+      }
     </ChildFrame>
   );
 }

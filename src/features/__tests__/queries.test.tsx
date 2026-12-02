@@ -3,8 +3,8 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { getTeacherExams, getTeacherMyClasses } from '../../api/portal';
-import { getMobileModules, getTenantSettings } from '../../api/settings';
 import { USER_SCOPE } from '../../api/queryKeys';
+import { getMobileModules, getSchoolToday, getTenantSettings } from '../../api/settings';
 import type { TeacherMyClasses } from '../../api/types/portal';
 import { resetSessionForTests, selectTenant } from '../../auth/session';
 import {
@@ -22,6 +22,9 @@ import {
 
 jest.mock('../../api/portal');
 jest.mock('../../api/settings');
+
+// The school's today comes from the server (B22); a value that is not the machine's, so a phone-date leak would not match.
+const SERVER_TODAY = '2031-05-17';
 
 const myClasses = (className: string) => ({
   restricted: true,
@@ -41,6 +44,7 @@ beforeEach(() => {
   jest.mocked(getTeacherExams).mockResolvedValue([]);
   jest.mocked(getTenantSettings).mockResolvedValue({ calendarPreference: 'gregorian' });
   jest.mocked(getMobileModules).mockResolvedValue([]);
+  jest.mocked(getSchoolToday).mockResolvedValue(SERVER_TODAY);
 });
 
 afterEach(() => {
@@ -69,7 +73,7 @@ describe('without a selected school', () => {
   it('sends no request', async () => {
     await renderHook(
       () => {
-        useTeacherMyClasses('2026-10-21');
+        useTeacherMyClasses();
         useTeacherExams();
         useTenantSettings();
         useMobileModules();
@@ -88,12 +92,18 @@ describe('with a selected school', () => {
     selectTenant('t1');
   });
 
-  it('fetches my-classes for the given date and caches it under the tenant key', async () => {
-    const { result } = await renderHook(() => useTeacherMyClasses('2026-10-21'), { wrapper });
+  it('waits for the school today, then fetches my-classes for that date under the tenant key', async () => {
+    let releaseToday: (value: string) => void = () => undefined;
+    jest.mocked(getSchoolToday).mockImplementation(() => new Promise<string>((resolve) => (releaseToday = resolve)));
+    const { result } = await renderHook(() => useTeacherMyClasses(), { wrapper });
+    expect(getSchoolToday).toHaveBeenCalledTimes(1);
+    expect(getTeacherMyClasses).not.toHaveBeenCalled();
+
+    await act(async () => releaseToday(SERVER_TODAY));
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(getTeacherMyClasses).toHaveBeenCalledTimes(1);
-    expect(getTeacherMyClasses).toHaveBeenCalledWith('2026-10-21');
-    expect(client.getQueryData(teacherMyClassesKey('t1', '2026-10-21'))).toEqual(myClasses('Class 8'));
+    expect(getTeacherMyClasses).toHaveBeenCalledWith(SERVER_TODAY);
+    expect(client.getQueryData(teacherMyClassesKey('t1', SERVER_TODAY))).toEqual(myClasses('Class 8'));
   });
 
   it('skips exams while the Marks feature is not visible', async () => {
@@ -119,7 +129,7 @@ describe('with a selected school', () => {
 
   it('never shows one school the cached data of another after a switch', async () => {
     jest.mocked(getTeacherMyClasses).mockImplementation(async () => myClasses('Class 8'));
-    const { result } = await renderHook(() => useTeacherMyClasses('2026-10-21'), { wrapper });
+    const { result } = await renderHook(() => useTeacherMyClasses(), { wrapper });
     await waitFor(() => expect(result.current.data?.classes[0].className).toBe('Class 8'));
 
     // School t2's request stays pending, so "no data yet" cannot be a timing accident.
@@ -129,10 +139,12 @@ describe('with a selected school', () => {
     );
     await act(async () => selectTenant('t2'));
     expect(result.current.data).toBeUndefined();
+    // t2's date arrives after the switch; wait for its request so `release` is the pending one.
+    await waitFor(() => expect(getTeacherMyClasses).toHaveBeenCalledTimes(2));
 
     await act(async () => release(myClasses('Class 3')));
     await waitFor(() => expect(result.current.data?.classes[0].className).toBe('Class 3'));
-    expect(client.getQueryData(teacherMyClassesKey('t1', '2026-10-21'))).toEqual(myClasses('Class 8'));
-    expect(client.getQueryData(teacherMyClassesKey('t2', '2026-10-21'))).toEqual(myClasses('Class 3'));
+    expect(client.getQueryData(teacherMyClassesKey('t1', SERVER_TODAY))).toEqual(myClasses('Class 8'));
+    expect(client.getQueryData(teacherMyClassesKey('t2', SERVER_TODAY))).toEqual(myClasses('Class 3'));
   });
 });

@@ -6,7 +6,7 @@ import { Alert } from 'react-native';
 import { getAttendanceRoster, getAttendanceSettings, postBulkAttendance } from '../../../../api/attendance';
 import { ApiError, NETWORK_ERROR_CODE } from '../../../../api/errors';
 import { getTeacherMyClasses } from '../../../../api/portal';
-import { getMobileModules, getTenantSettings } from '../../../../api/settings';
+import { getMobileModules, getSchoolToday, getTenantSettings } from '../../../../api/settings';
 import { getMySchools, getMyPermissions } from '../../../../api/tenancy';
 import type {
   AttendanceRoster,
@@ -16,7 +16,7 @@ import type {
   RosterRow,
 } from '../../../../api/types/attendance';
 import { resetSessionForTests, selectTenant } from '../../../../auth/session';
-import { shiftIsoDate, todayIso } from '../../../../lib/date';
+import { shiftIsoDate } from '../../../../lib/date';
 import { getToast, resetToastForTests } from '../../../../lib/toast';
 import RosterScreen from '../RosterScreen';
 
@@ -59,7 +59,7 @@ const BINA = row('bina', 'Bina Thapa', { status: 'absent', version: 2 });
 const CHANDRA = row('chandra', 'Chandra Karki');
 
 const ROSTER: AttendanceRoster = {
-  date: todayIso(),
+  date: '2031-05-17',
   dayInfo: { schoolDay: true, reason: null, holidayName: null },
   rows: [ANIL, BINA, CHANDRA],
 };
@@ -110,6 +110,7 @@ beforeEach(() => {
     subjects: [],
   });
   jest.mocked(getTenantSettings).mockResolvedValue({ calendarPreference: 'gregorian' });
+  jest.mocked(getSchoolToday).mockResolvedValue('2031-05-17');
   jest.mocked(getMySchools).mockResolvedValue([]);
   jest.mocked(getMyPermissions).mockResolvedValue({ all: false, keys: [] });
   jest.mocked(getMobileModules).mockResolvedValue([]);
@@ -132,7 +133,7 @@ describe('roster', () => {
   it("asks for the class's roster and titles the screen with the class", async () => {
     await openRoster();
 
-    expect(getAttendanceRoster).toHaveBeenCalledWith({ date: todayIso(), classId: 'c8', sectionId: 's8' });
+    expect(getAttendanceRoster).toHaveBeenCalledWith({ date: '2031-05-17', classId: 'c8', sectionId: 's8' });
     await waitFor(() => expect(mockTitle).toHaveBeenLastCalledWith('Class 8 · A'));
   });
 
@@ -140,7 +141,7 @@ describe('roster', () => {
     mockParams = { classId: 'c6' };
     await openRoster();
 
-    expect(getAttendanceRoster).toHaveBeenCalledWith({ date: todayIso(), classId: 'c6', sectionId: null });
+    expect(getAttendanceRoster).toHaveBeenCalledWith({ date: '2031-05-17', classId: 'c6', sectionId: null });
   });
 
   it("shows the school's own wording, hides a switched-off status, and counts with those labels", async () => {
@@ -206,7 +207,7 @@ describe('marking and saving', () => {
     await waitFor(() => expect(postBulkAttendance).toHaveBeenCalledTimes(1));
     const body = jest.mocked(postBulkAttendance).mock.calls[0]![0];
     expect(body.idempotencyKey).toMatch(UUID);
-    expect(body).toMatchObject({ attendanceDate: todayIso(), classId: 'c8', sectionId: 's8' });
+    expect(body).toMatchObject({ attendanceDate: '2031-05-17', classId: 'c8', sectionId: 's8' });
     expect(body.records).toEqual([
       { studentId: 'anil', status: 'present', version: 0 },
       { studentId: 'chandra', status: 'present', version: 0 }, // Bina was not touched, so she is not sent
@@ -474,6 +475,16 @@ describe('a day that is not a school day', () => {
 });
 
 describe('the date', () => {
+  it('with no date param, requests the roster for the school today from the server, never the device date', async () => {
+    await openRoster();
+
+    expect(getSchoolToday).toHaveBeenCalled();
+    expect(getAttendanceRoster).toHaveBeenCalled();
+    for (const [query] of jest.mocked(getAttendanceRoster).mock.calls) {
+      expect(query).toEqual({ date: '2031-05-17', classId: 'c8', sectionId: 's8' });
+    }
+  });
+
   it('opens on today, cannot go past today, and can step back within the backdate window', async () => {
     await openRoster();
     const user = userEvent.setup();
@@ -483,7 +494,7 @@ describe('the date', () => {
     await user.press(screen.getByRole('button', { name: 'Previous day' }));
     await waitFor(() =>
       expect(getAttendanceRoster).toHaveBeenLastCalledWith({
-        date: shiftIsoDate(todayIso(), -1),
+        date: shiftIsoDate('2031-05-17', -1),
         classId: 'c8',
         sectionId: 's8',
       }),

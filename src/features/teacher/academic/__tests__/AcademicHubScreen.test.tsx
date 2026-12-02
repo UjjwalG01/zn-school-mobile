@@ -3,7 +3,7 @@ import { render, screen, userEvent, waitFor } from '@testing-library/react-nativ
 import type { ReactNode } from 'react';
 
 import { getTeacherExams, getTeacherMyClasses } from '../../../../api/portal';
-import { getTenantSettings } from '../../../../api/settings';
+import { getSchoolToday, getTenantSettings } from '../../../../api/settings';
 import { getMySchools } from '../../../../api/tenancy';
 import type { TeacherExam } from '../../../../api/types/portal';
 import type { MobileModuleToggle } from '../../../../api/types/settings';
@@ -84,6 +84,7 @@ beforeEach(() => {
   jest.mocked(getTeacherExams).mockResolvedValue(EXAMS);
   jest.mocked(getMySchools).mockResolvedValue([school(['academic'])]);
   jest.mocked(getTenantSettings).mockResolvedValue({ calendarPreference: 'gregorian' });
+  jest.mocked(getSchoolToday).mockResolvedValue('2031-05-17');
 });
 
 afterEach(() => {

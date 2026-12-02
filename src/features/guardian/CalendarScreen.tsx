@@ -8,21 +8,35 @@ import { Card } from '../../components/Card';
 import { DateBadge } from '../../components/DateBadge';
 import { ListScreen } from '../../components/ListScreen';
 import { QueryState } from '../../components/QueryState';
+import { Screen } from '../../components/Screen';
 import { Stepper } from '../../components/Stepper';
 import { Text } from '../../components/Text';
 import { t } from '../../i18n';
-import { formatDayMonth, formatMonth, shiftMonth, todayIso } from '../../lib/date';
+import { formatDayMonth, formatMonth, shiftMonth } from '../../lib/date';
 import { useTheme } from '../../theme/useTheme';
-import { useTenantSettings } from '../queries';
+import { useSchoolTodayQuery, useTenantSettings } from '../queries';
 import { monthRange } from './childModel';
 import { byStartDate, monthFor } from './guardianCalendarModel';
 import { useGuardianCalendar } from './queries';
 
+/** Opens on the notification's day, else on the school's current month (B22: its today, never the phone's). */
 export default function GuardianCalendarScreen() {
   const { day } = useLocalSearchParams<{ day?: string }>();
+  const today = useSchoolTodayQuery();
+  if (!today.data) {
+    return (
+      <Screen>
+        <QueryState query={today}>{null}</QueryState>
+      </Screen>
+    );
+  }
+  return <MonthList first={monthFor(day, today.data)} />;
+}
+
+function MonthList({ first }: { first: string }) {
   const { colors, spacing } = useTheme();
   const calendar = useTenantSettings().data?.calendarPreference ?? 'gregorian';
-  const [month, setMonth] = useState(() => monthFor(day, todayIso()));
+  const [month, setMonth] = useState(first);
   const { from, to } = monthRange(month);
   const query = useGuardianCalendar(from, to);
   const items = useMemo(() => byStartDate(query.data?.items ?? []), [query.data]);

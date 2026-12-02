@@ -4,13 +4,12 @@ import type { ReactNode } from 'react';
 
 import { ApiError, NETWORK_ERROR_CODE } from '../../../../api/errors';
 import { getTeacherMyClasses } from '../../../../api/portal';
-import { getTenantSettings } from '../../../../api/settings';
+import { getSchoolToday, getTenantSettings } from '../../../../api/settings';
 import { getMySchools } from '../../../../api/tenancy';
 import type { TeacherMyClasses } from '../../../../api/types/portal';
 import { mySchoolsKey, useMySchools } from '../../../../auth/queries';
 import { resetSessionForTests, selectTenant } from '../../../../auth/session';
-import { todayIso } from '../../../../lib/date';
-import { tenantSettingsKey } from '../../../queries';
+import { schoolTodayKey, tenantSettingsKey } from '../../../queries';
 import { teacherMyClassesKey } from '../../queries';
 import AssignmentsScreen from '../AssignmentsScreen';
 
@@ -43,6 +42,7 @@ beforeEach(() => {
   jest.mocked(getTeacherMyClasses).mockResolvedValue(MY_CLASSES);
   jest.mocked(getMySchools).mockResolvedValue([]);
   jest.mocked(getTenantSettings).mockResolvedValue({ calendarPreference: 'gregorian' });
+  jest.mocked(getSchoolToday).mockResolvedValue('2031-05-17');
 });
 
 afterEach(() => {
@@ -60,7 +60,7 @@ describe('My classes', () => {
     expect(screen.getByText('Subjects')).toBeTruthy();
     expect(screen.getByText('Mathematics — Class 8 · A')).toBeTruthy();
     expect(screen.queryByText('You can mark any class')).toBeNull();
-    expect(getTeacherMyClasses).toHaveBeenCalledWith(todayIso());
+    expect(getTeacherMyClasses).toHaveBeenCalledWith('2031-05-17');
   });
 
   it('shows the whole list, not the Home cap of 5', async () => {
@@ -103,7 +103,8 @@ describe('My classes', () => {
 
   it('keeps showing cached classes when a refresh fails offline', async () => {
     client.setQueryData(tenantSettingsKey('t1'), { calendarPreference: 'gregorian' });
-    client.setQueryData(teacherMyClassesKey('t1', todayIso()), MY_CLASSES, {
+    client.setQueryData(schoolTodayKey('t1'), '2031-05-17');
+    client.setQueryData(teacherMyClassesKey('t1', '2031-05-17'), MY_CLASSES, {
       updatedAt: Date.now() - 60 * 60 * 1000,
     });
     jest.mocked(getTeacherMyClasses).mockRejectedValue(new ApiError(0, 'offline', NETWORK_ERROR_CODE));
@@ -116,7 +117,8 @@ describe('My classes', () => {
 
   it('says the cached list is saved data, and from when, when a refresh fails offline', async () => {
     client.setQueryData(tenantSettingsKey('t1'), { calendarPreference: 'gregorian' });
-    client.setQueryData(teacherMyClassesKey('t1', todayIso()), MY_CLASSES, {
+    client.setQueryData(schoolTodayKey('t1'), '2031-05-17');
+    client.setQueryData(teacherMyClassesKey('t1', '2031-05-17'), MY_CLASSES, {
       updatedAt: Date.now() - 60 * 60 * 1000,
     });
     jest.mocked(getTeacherMyClasses).mockRejectedValue(new ApiError(0, 'offline', NETWORK_ERROR_CODE));

@@ -7,7 +7,7 @@ import { getCalendar, getNotices } from '../../../../api/calendar';
 import { ApiError, NETWORK_ERROR_CODE } from '../../../../api/errors';
 import { getMe } from '../../../../api/identity';
 import { getTeacherExams, getTeacherMyClasses } from '../../../../api/portal';
-import { getMobileModules, getTenantSettings } from '../../../../api/settings';
+import { getMobileModules, getSchoolToday, getTenantSettings } from '../../../../api/settings';
 import { getMyPermissions, getMySchools } from '../../../../api/tenancy';
 import type { MyAttendance, StaffAttendanceRecord } from '../../../../api/types/attendance';
 import type { CalendarFeed, CalendarItem } from '../../../../api/types/calendar';
@@ -17,8 +17,8 @@ import type { MobileModuleToggle } from '../../../../api/types/settings';
 import type { School } from '../../../../api/types/tenancy';
 import { meKey, myPermissionsKey, mySchoolsKey } from '../../../../auth/queries';
 import { resetSessionForTests, selectTenant } from '../../../../auth/session';
-import { type CalendarPreference, todayIso } from '../../../../lib/date';
-import { mobileModulesKey, tenantSettingsKey } from '../../../queries';
+import type { CalendarPreference } from '../../../../lib/date';
+import { mobileModulesKey, schoolTodayKey, tenantSettingsKey } from '../../../queries';
 import { teacherExamsKey, teacherMyClassesKey } from '../../queries';
 import HomeScreen from '../HomeScreen';
 
@@ -28,8 +28,7 @@ jest.mock('../../../../api/identity');
 jest.mock('../../../../api/portal');
 jest.mock('../../../../api/settings');
 jest.mock('../../../../api/tenancy');
-// A fixed "today" (Friday 23 October 2026), so the calendar's month and upcoming window are known.
-jest.mock('../../../../lib/date', () => ({ ...jest.requireActual('../../../../lib/date'), todayIso: () => '2026-10-23' }));
+// The school's today, from the API (B22): Friday 23 October 2026, so the calendar's month and upcoming window are known.
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('../../../../auth/useSchoolSwitch', () => ({
@@ -153,6 +152,7 @@ function seed({
   client.setQueryData(meKey(), ME);
   client.setQueryData(mySchoolsKey(), [school(modules)]);
   client.setQueryData(myPermissionsKey('t1'), { all: false, keys: permissions });
+  client.setQueryData(schoolTodayKey('t1'), '2026-10-23');
   client.setQueryData(mobileModulesKey('t1'), mobileModules);
   if (calendar) client.setQueryData(tenantSettingsKey('t1'), { calendarPreference: calendar });
 }
@@ -181,6 +181,7 @@ beforeEach(() => {
   jest.mocked(getMyPermissions).mockResolvedValue({ all: false, keys: [] });
   jest.mocked(getMobileModules).mockResolvedValue([]);
   jest.mocked(getTenantSettings).mockResolvedValue({ calendarPreference: 'gregorian' });
+  jest.mocked(getSchoolToday).mockResolvedValue('2026-10-23');
 });
 
 afterEach(() => {
@@ -194,7 +195,7 @@ describe('teacher Home', () => {
     await render(<HomeScreen />, { wrapper });
 
     expect(screen.getByText('EVEREST SCHOOL')).toBeTruthy();
-    expect(screen.getByText(new RegExp(todayIso()))).toBeTruthy();
+    expect(screen.getByText(new RegExp('2026-10-23'))).toBeTruthy();
 
     await waitFor(() => expect(screen.getByLabelText('Classes: 2')).toBeTruthy());
     expect(screen.getByLabelText('Subjects: 1')).toBeTruthy();
@@ -348,7 +349,7 @@ describe('teacher Home', () => {
     jest.mocked(getTenantSettings).mockReturnValue(new Promise(() => undefined));
     await render(<HomeScreen />, { wrapper });
     await waitFor(() => expect(screen.getByLabelText('Classes: 2')).toBeTruthy());
-    expect(screen.queryByText(new RegExp(todayIso()))).toBeNull();
+    expect(screen.queryByText(new RegExp('2026-10-23'))).toBeNull();
   });
 
   describe('summaries open their pages', () => {
@@ -552,7 +553,7 @@ describe('teacher Home', () => {
   it('keeps showing cached data with a saved-data banner when a refresh fails offline', async () => {
     seed();
     const anHourAgo = Date.now() - 60 * 60 * 1000;
-    client.setQueryData(teacherMyClassesKey('t1', todayIso()), MY_CLASSES, { updatedAt: anHourAgo });
+    client.setQueryData(teacherMyClassesKey('t1', '2026-10-23'), MY_CLASSES, { updatedAt: anHourAgo });
     client.setQueryData(teacherExamsKey('t1'), EXAMS, { updatedAt: anHourAgo });
     jest.mocked(getTeacherMyClasses).mockRejectedValue(new ApiError(0, 'offline', NETWORK_ERROR_CODE));
     jest.mocked(getTeacherExams).mockRejectedValue(new ApiError(0, 'offline', NETWORK_ERROR_CODE));

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator } from 'react-native';
 
-import { useTenantSettings } from '../features/queries';
+import { useSchoolTodayQuery, useTenantSettings } from '../features/queries';
 import { t } from '../i18n';
 import { useTheme } from '../theme/useTheme';
 import { Button } from './Button';
@@ -9,14 +9,17 @@ import { MessageScreen } from './MessageScreen';
 import { queryView } from './QueryState';
 
 /**
- * Blocks a date-bearing screen until the tenant's calendar is known: no calendar is ever assumed.
- * Cached settings (kept on disk) pass straight through, so this only shows on a first load or a first
- * load that failed. Children read the calendar with `useCalendar()`.
+ * Blocks a date-bearing screen until the tenant's calendar and the school's today are known: neither is ever assumed (no phone
+ * date). Cached settings (kept on disk) pass straight through; today is asked once per app start, then kept fresh in memory.
+ * Children read them with `useCalendar()` and `useSchoolToday()`.
  */
 export function DateConfigGate({ children }: { children: ReactNode }) {
   const settings = useTenantSettings();
+  const today = useSchoolTodayQuery();
   const { colors } = useTheme();
-  const view = queryView(settings);
+  // The first query that is not ready decides what shows.
+  const pending = queryView(settings) !== 'content' ? settings : today;
+  const view = queryView(pending);
 
   if (view === 'content') return <>{children}</>;
   if (view === 'hidden') return null; // the session layer is already handling this error
@@ -29,7 +32,7 @@ export function DateConfigGate({ children }: { children: ReactNode }) {
   }
   return (
     <MessageScreen title={t('common.loadFailed')} body={view === 'offline' ? t('common.offline') : undefined}>
-      <Button title={t('common.retry')} onPress={() => void settings.refetch()} />
+      <Button title={t('common.retry')} onPress={() => void pending.refetch()} />
     </MessageScreen>
   );
 }

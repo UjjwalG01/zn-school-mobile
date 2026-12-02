@@ -11,7 +11,6 @@ import { QueryState, queryView } from '../../../components/QueryState';
 import { Screen } from '../../../components/Screen';
 import { Text } from '../../../components/Text';
 import { t } from '../../../i18n';
-import { todayIso } from '../../../lib/date';
 import { useTheme } from '../../../theme/useTheme';
 import { useRefreshSchoolsOnFeatureDenied } from '../../featureDenied';
 import { useManualRefresh } from '../../useManualRefresh';
@@ -27,7 +26,7 @@ export interface ClassListScreenProps {
 export default function ClassListScreen({ skipSingle = false }: ClassListScreenProps) {
   const router = useRouter();
   const { spacing } = useTheme();
-  const query = useTeacherMyClasses(todayIso());
+  const query = useTeacherMyClasses();
   useRefreshSchoolsOnFeatureDenied(query.error);
   const { refreshing, onRefresh } = useManualRefresh(() => query.refetch());
 

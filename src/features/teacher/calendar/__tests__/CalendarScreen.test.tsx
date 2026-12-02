@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, userEvent, waitFor } from '@testing-library/react-native';
+import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { ApiError, NETWORK_ERROR_CODE } from '../../../../api/errors';
 import { getCalendar, getNotices } from '../../../../api/calendar';
-import { getTenantSettings } from '../../../../api/settings';
+import { getSchoolToday, getTenantSettings } from '../../../../api/settings';
 import { getMySchools } from '../../../../api/tenancy';
 import type { CalendarFeed, CalendarItem } from '../../../../api/types/calendar';
 import { resetSessionForTests, selectTenant } from '../../../../auth/session';
@@ -15,8 +15,7 @@ import { calendarKey } from '../queries';
 jest.mock('../../../../api/calendar');
 jest.mock('../../../../api/settings');
 jest.mock('../../../../api/tenancy');
-// A fixed "today" (Friday 23 October 2026 = Kartik 6, 2083), so the month and the upcoming window are known.
-jest.mock('../../../../lib/date', () => ({ ...jest.requireActual('../../../../lib/date'), todayIso: () => '2026-10-23' }));
+// The school's today, served by the API (B22): Friday 23 October 2026 = Kartik 6, 2083. The month and the upcoming window are known from it.
 
 const event = (id: string, title: string, startDate: string, endDate = startDate, extra: Partial<CalendarItem> = {}): CalendarItem => ({
   kind: 'event',
@@ -62,6 +61,7 @@ beforeEach(() => {
   });
   jest.mocked(getMySchools).mockResolvedValue([]);
   jest.mocked(getTenantSettings).mockResolvedValue({ calendarPreference: 'gregorian' });
+  jest.mocked(getSchoolToday).mockResolvedValue('2026-10-23');
 });
 
 afterEach(() => {
@@ -83,6 +83,20 @@ describe('Academic Calendar', () => {
     // Today's science fair is both the selected day's item and the first of the upcoming events.
     expect(screen.getAllByText('Science fair')).toHaveLength(2);
     expect(screen.getAllByText('Bring your project')).toHaveLength(2);
+  });
+
+  it('requests no calendar window while the school’s today is pending, then uses that day', async () => {
+    let resolveToday!: (value: string) => void;
+    jest.mocked(getSchoolToday).mockReturnValueOnce(new Promise<string>((resolve) => (resolveToday = resolve)));
+    await render(<CalendarScreen />, { wrapper });
+
+    await act(async () => {});
+    expect(getCalendar).not.toHaveBeenCalled();
+
+    await act(async () => resolveToday('2026-10-23'));
+    await waitFor(() => expect(getCalendar).toHaveBeenCalledWith('2026-10-01', '2026-10-31'));
+    expect(getCalendar).toHaveBeenCalledWith('2026-10-23', '2026-12-22');
+    expect(jest.mocked(getCalendar).mock.calls.some(([from]) => from.startsWith('2000-'))).toBe(false);
   });
 
   it('shows the items of a tapped day, and says so when there are none', async () => {

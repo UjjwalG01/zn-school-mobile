@@ -8,3 +8,6 @@ export const getTenantSettings = () => apiGet<TenantSettings>('/settings/tenant'
 
 /** `GET /settings/tenant/mobile-modules` — per-module mobile visibility (a UX filter only). */
 export const getMobileModules = () => apiGet<MobileModuleToggle[]>('/settings/tenant/mobile-modules');
+
+/** `GET /settings/tenant/today` — the school's date now (`YYYY-MM-DD`, its timezone), never the phone's (request B22). */
+export const getSchoolToday = () => apiGet<{ today: string }>('/settings/tenant/today').then((body) => body.today);

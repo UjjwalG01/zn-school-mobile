@@ -6,6 +6,7 @@ import { getTeacherExams, getTeacherMyClasses } from '../../api/portal';
 import { tenantKey, userKey } from '../../api/queryKeys';
 import { STALE_TIME } from '../../api/staleTime';
 import { useSession } from '../../auth/session';
+import { useSchoolTodayQuery } from '../queries';
 
 export const teacherMyClassesKey = (tenantId: string | null, date: string) =>
   tenantId ? tenantKey(tenantId, 'teacher', 'my-classes', date) : userKey('teacher-my-classes', 'no-school');
@@ -13,14 +14,18 @@ export const teacherMyClassesKey = (tenantId: string | null, date: string) =>
 export const teacherExamsKey = (tenantId: string | null) =>
   tenantId ? tenantKey(tenantId, 'teacher', 'exams') : userKey('teacher-exams', 'no-school');
 
-/** `date` is `YYYY-MM-DD`; it is part of the key so the data rolls over at midnight. */
-export function useTeacherMyClasses(date: string) {
+/**
+ * For the school's today (B22), never the phone's: it waits for that date. The date is part of the key, so the data rolls over
+ * when the school's day does.
+ */
+export function useTeacherMyClasses() {
   const { tenantId } = useSession();
+  const date = useSchoolTodayQuery().data;
   return useQuery({
-    queryKey: teacherMyClassesKey(tenantId, date),
-    queryFn: () => getTeacherMyClasses(date),
+    queryKey: teacherMyClassesKey(tenantId, date ?? ''),
+    queryFn: () => getTeacherMyClasses(date!),
     staleTime: STALE_TIME.daily,
-    enabled: tenantId !== null,
+    enabled: tenantId !== null && date !== undefined,
   });
 }
 

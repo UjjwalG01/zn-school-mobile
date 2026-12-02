@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 
 import { getAttendanceSettings, getMyAttendance } from '../../../../api/attendance';
 import { getTeacherMyClasses } from '../../../../api/portal';
-import { getTenantSettings } from '../../../../api/settings';
+import { getSchoolToday, getTenantSettings } from '../../../../api/settings';
 import { getMySchools } from '../../../../api/tenancy';
 import type { MyAttendance } from '../../../../api/types/attendance';
 import type { School } from '../../../../api/types/tenancy';
@@ -71,6 +71,7 @@ beforeEach(() => {
   jest.mocked(getMyAttendance).mockResolvedValue(MINE);
   jest.mocked(getMySchools).mockResolvedValue([SCHOOL]);
   jest.mocked(getTenantSettings).mockResolvedValue({ calendarPreference: 'gregorian' });
+  jest.mocked(getSchoolToday).mockResolvedValue('2031-05-17');
   jest.mocked(getAttendanceSettings).mockResolvedValue({ backdateWindowDays: 7, statuses: [] });
 });
 

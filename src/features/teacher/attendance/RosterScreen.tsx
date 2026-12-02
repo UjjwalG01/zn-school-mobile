@@ -16,11 +16,11 @@ import { QueryState, queryView } from '../../../components/QueryState';
 import { Screen } from '../../../components/Screen';
 import { Text } from '../../../components/Text';
 import { t } from '../../../i18n';
-import { isIsoDate, todayIso } from '../../../lib/date';
+import { isIsoDate } from '../../../lib/date';
 import { showToast } from '../../../lib/toast';
 import { useTheme } from '../../../theme/useTheme';
 import { useRefreshSchoolsOnFeatureDenied } from '../../featureDenied';
-import { useTenantSettings } from '../../queries';
+import { useSchoolTodayQuery, useTenantSettings } from '../../queries';
 import { useManualRefresh } from '../../useManualRefresh';
 import { useUnsavedGuard } from '../../useUnsavedGuard';
 import { placementLabel } from '../placement';
@@ -87,19 +87,22 @@ export default function RosterScreen() {
   // "Student details" is offered per row only when the school and the teacher's role allow it (SI-D1, SI-D4).
   const canOpenStudent = useCanOpenStudent();
   const openStudent = useCallback((studentId: string) => router.push(studentHref(studentId)), [router]);
-  const [date, setDate] = useState(() => (dateParam && isIsoDate(dateParam) ? dateParam : todayIso()));
+  // The school's today (B22) until the teacher picks a day; derived, so a fresh answer replaces yesterday's after a cold start.
+  const today = useSchoolTodayQuery();
+  const [picked, setDate] = useState<string | null>(() => (dateParam && isIsoDate(dateParam) ? dateParam : null));
+  const date = picked ?? today.data ?? '';
   const target: RosterQuery = { date, classId: classId ?? '', sectionId };
 
-  const roster = useAttendanceRoster(classId ? target : null);
+  const roster = useAttendanceRoster(classId && date ? target : null);
   const settings = useAttendanceSettings();
-  const myClasses = useTeacherMyClasses(todayIso());
+  const myClasses = useTeacherMyClasses();
   const calendar = useTenantSettings().data?.calendarPreference;
   const { draft, reset, setStatus, setRemarks, markRemaining, keepMine, discard } = useAttendanceDraft();
   const { submit, isPending } = useSubmitAttendance(target);
   const [failures, setFailures] = useState<Record<string, string>>({});
   const [notice, setNotice] = useState<Notice | null>(null);
   useRefreshSchoolsOnFeatureDenied(roster.error, settings.error);
-  const { refreshing, onRefresh } = useManualRefresh(() => Promise.all([roster.refetch(), settings.refetch()]));
+  const { refreshing, onRefresh } = useManualRefresh(() => Promise.all([today.refetch(), roster.refetch(), settings.refetch()]));
 
   const rows = roster.data?.rows ?? NO_ROWS;
   const changed = changedCount(rows, draft);
@@ -127,8 +130,8 @@ export default function RosterScreen() {
   }
 
   // Both the roster and the school's status labels are needed before anything can be marked.
-  const waiting = [roster, settings].find((query) => queryView(query) !== 'content');
-  if (waiting || !roster.data || !settings.data) {
+  const waiting = [today, roster, settings].find((query) => queryView(query) !== 'content');
+  if (waiting || !today.data || !roster.data || !settings.data) {
     return (
       <>
         {title}
@@ -141,7 +144,7 @@ export default function RosterScreen() {
 
   const { dayInfo } = roster.data;
   const readOnly = !dayInfo.schoolDay;
-  const bounds = dateBounds(todayIso(), settings.data);
+  const bounds = dateBounds(today.data, settings.data);
   const savedFrom = savedDataTimestamp([roster, settings]);
   const summary = summaryText(settings.data, summarize(rows, draft), t('attendance.notMarked'));
 

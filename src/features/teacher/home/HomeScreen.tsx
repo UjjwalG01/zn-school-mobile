@@ -19,11 +19,10 @@ import {
   formatAlternateDate,
   formatDate,
   formatTimestamp,
-  todayIso,
 } from '../../../lib/date';
 import { useTheme } from '../../../theme/useTheme';
 import { useRefreshSchoolsOnFeatureDenied } from '../../featureDenied';
-import { useTenantSettings } from '../../queries';
+import { useSchoolTodayQuery, useTenantSettings } from '../../queries';
 import { menuHref } from '../../routes';
 import { useManualRefresh } from '../../useManualRefresh';
 import { useVisibilityContext, useVisibleFeatures } from '../../useVisibleFeatures';
@@ -52,16 +51,16 @@ function HomeHeader({
   calendar: CalendarPreference | undefined;
 }) {
   const { spacing } = useTheme();
-  // The date line waits for the tenant's calendar setting; no calendar is assumed.
-  const today = todayIso();
-  const alternate = calendar ? formatAlternateDate(today, calendar) : null;
+  // The date line waits for the tenant's calendar setting and the school's today (B22); neither is assumed.
+  const today = useSchoolTodayQuery().data;
+  const alternate = calendar && today ? formatAlternateDate(today, calendar) : null;
   return (
     <View style={{ gap: spacing.xs }}>
       <Text variant="headline" accessibilityRole="header">
         {/* {name ? t('home.greeting', { name }) : t('shell.home')} */}
         {school ? <Text style={{ fontWeight: 'bold' }} variant="headline">{school.toUpperCase()}</Text> : "Orbis Education"}
       </Text>
-      {calendar ? (
+      {calendar && today ? (
         <Text style={{ fontWeight: '600' }} >
           {formatDate(today, calendar)}
           {alternate ? <Text tone="muted">{` · ${alternate}`}</Text> : null}
@@ -110,7 +109,7 @@ export default function HomeScreen() {
   const showSelfAttendance = ctx !== null && isFeatureVisible(TEACHER_SELF_ATTENDANCE_ACCESS, ctx);
   const showCalendar = ctx !== null && isFeatureVisible(TEACHER_CALENDAR_ACCESS, ctx);
 
-  const classes = useTeacherMyClasses(todayIso());
+  const classes = useTeacherMyClasses();
   const exams = useTeacherExams(showMarks);
   // The one extra read of the "My Attendance This Month" chart; the My Attendance screen shares its cache entry.
   const selfAttendance = useMyAttendance(null, showSelfAttendance);
