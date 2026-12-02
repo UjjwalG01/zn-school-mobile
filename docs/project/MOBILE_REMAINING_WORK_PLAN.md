@@ -101,9 +101,9 @@ E3. **Docs.** `date-calendar-config-audit-plan.md` §8 marks Phase 3 built and �
 | Step | State |
 |---|---|
 | Plan written | Done 2026-12-02 |
-| A 5.4 (adopted, B1 + B2 fixed) | Built and tested 2026-12-02: 179 tests in the driver/sign-out suites, 7 of 7 mutations caught; uncommitted; `TRANSPORT_DRIVER_PLAN.md` §12. A5 design pass not run yet |
+| A 5.4 (adopted, B1 + B2 fixed) | Built and tested 2026-12-02: 179 tests in the driver/sign-out suites, 7 of 7 mutations caught; committed d8e95c5; `TRANSPORT_DRIVER_PLAN.md` §12. A5 design pass not run yet |
 | B EAS build | Queued 2026-12-02 on the `ar-admin` account (`builds/b7aadb1e-…`); EAS created a **new Android keystore**, so uninstall the old dev build before installing |
 | C 5.5 contract | Passed over HTTP 2026-12-02, `TRANSPORT_DRIVER_PLAN.md` §13 |
 | D 5.6 run sheet | Written: `implementation-plan/driver-phone-run-sheet.md`; not run |
-| E1 B22 backend | `GET /settings/tenant/today` + ENDPOINTS §4 row; settings e2e 9/9 on `zn_school_test`, mutation caught; uncommitted. Not yet on 3411: rebuilding that image from the backend working tree would ship other sessions' uncommitted files, so it waits for a clean tree or the owner's word |
+| E1 B22 backend | `GET /settings/tenant/today` + ENDPOINTS §4 row; settings e2e 9/9 on `zn_school_test`, mutation caught; uncommitted. Committed `9031c60`. On 3411 since 2026-12-02 (image `mobile-test-20261202` from a clean worktree of `9031c60`; DB migrated 292 to 304 after a backup); teacher and driver live calls 200; guardian call open (owner's login) |
 | E2 B22 mobile | `getSchoolToday`, `useSchoolTodayQuery`/`useSchoolToday`, `DateConfigGate` waits for today, `useTeacherMyClasses()` reads it itself; Roster, calendar board, teacher Home, guardian Attendance/Calendar/Home use it; no `todayIso()` left in screens (only `formatTimestamp`'s same-day check). Full suite 125 suites / 1140 tests green, typecheck clean, lint 0 errors; 5 of 5 mutations caught (one only after an added test); docs: date plan §8/§11, `API_CONTRACT.md`, `UI_SYSTEM.md`. `BACKEND_PREREQUISITES.md` §20 (protected) awaits the owner |
