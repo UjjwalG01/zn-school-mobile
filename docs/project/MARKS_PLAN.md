@@ -167,7 +167,7 @@ staff `return` shows `returned` with the reason in `GET /portal/teacher/exams`; 
 3. **Submit needs every eligible student complete** (`EXAM_MARKS_INCOMPLETE`), except an optional subject. The
    portal exams response does **not** carry `isOptional` or `includeInResults`, so the app cannot tell whether a subject
    may be left blank; it must treat every subject as required for the Submit check and let a refused save explain an
-   optional-subject case. Backend ask A (§9).
+   optional-subject case. Backend ask A (§9). **Done 2026-12-02:** the backend sends both flags (ADR-0078 D1; seen live on 3411). For an optional subject, Submit no longer needs every student. A note on the screen says when a subject is optional or is not counted in the result.
 4. **A saved row must be whole.** Within the subject a student's save has to carry all of the subject's components (or none,
    for an optional subject). The app therefore saves only students whose components are all filled; a partly filled student
    stays unsaved and is shown as incomplete, not sent.

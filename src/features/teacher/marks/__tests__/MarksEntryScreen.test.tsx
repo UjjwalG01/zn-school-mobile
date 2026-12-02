@@ -719,3 +719,63 @@ describe('the table', () => {
     });
   });
 });
+
+describe('optional and uncounted subjects', () => {
+  const OPTIONAL_BANNER = 'Optional subject: leave a student blank if they do not take it.';
+  const NOT_COUNTED_BANNER = 'These marks are recorded but not counted in the result.';
+  const SUBMIT_NEEDS_ALL = 'Enter and save marks for every student to submit';
+
+  /** Opens the subject with the given fields set on it. Only Bina has saved marks, so two students are incomplete. */
+  async function openSubject(overrides: Partial<TeacherExamSubject>) {
+    const list = exams();
+    Object.assign(list[0]!.subjects[0]!, overrides);
+    jest.mocked(getTeacherExams).mockResolvedValue(list);
+    await openEntry();
+  }
+
+  it('lets an optional subject be submitted with students left blank, and shows why', async () => {
+    await openSubject({ isOptional: true });
+
+    await waitFor(() => expect(submitButton({ disabled: false })).toBeTruthy());
+    expect(screen.getByText(OPTIONAL_BANNER)).toBeTruthy();
+    expect(screen.queryByText(SUBMIT_NEEDS_ALL)).toBeNull();
+
+    await userEvent.setup().press(submitButton());
+
+    expect(jest.mocked(Alert.alert).mock.calls[0]![0]).toBe('Submit marks?');
+    expect(submitSubjectMarks).not.toHaveBeenCalled();
+  });
+
+  it('keeps Submit disabled for a required subject with students still blank', async () => {
+    await openSubject({ isOptional: false });
+
+    expect(submitButton({ disabled: true })).toBeTruthy();
+    expect(screen.getByText(SUBMIT_NEEDS_ALL)).toBeTruthy();
+    expect(screen.queryByText(OPTIONAL_BANNER)).toBeNull();
+  });
+
+  it('treats a subject with no isOptional flag (an older server) as required', async () => {
+    await openSubject({});
+
+    expect(submitButton({ disabled: true })).toBeTruthy();
+    expect(screen.getByText(SUBMIT_NEEDS_ALL)).toBeTruthy();
+    expect(screen.queryByText(OPTIONAL_BANNER)).toBeNull();
+  });
+
+  it('shows the not-counted banner only when includeInResults is false', async () => {
+    await openSubject({ includeInResults: false });
+    expect(screen.getByText(NOT_COUNTED_BANNER)).toBeTruthy();
+    expect(screen.queryByText(OPTIONAL_BANNER)).toBeNull();
+  });
+
+  it.each([{ includeInResults: true }, { includeInResults: undefined }])(
+    'does not show the not-counted banner for %p',
+    async (overrides) => {
+      await openSubject(overrides);
+
+      expect(await screen.findByText('Anil Rai')).toBeTruthy();
+      expect(screen.queryByText(NOT_COUNTED_BANNER)).toBeNull();
+      expect(screen.queryByText(OPTIONAL_BANNER)).toBeNull();
+    },
+  );
+});

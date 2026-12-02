@@ -167,6 +167,8 @@ export default function MarksEntryScreen() {
   const readOnly = submission?.status === 'submitted';
   const { ready, incomplete } = saveCounts(rows, byEnrollment, components, draft);
   const complete = completeCount(rows, byEnrollment, components, draft);
+  // The backend skips the all-students check for an optional subject (EXAM_MARKS_INCOMPLETE is never sent for one).
+  const everyoneDone = complete === rows.length || subject.isOptional === true;
   const savedFrom = savedDataTimestamp([exams, roster, results]);
 
   const busy = saving || submitting;
@@ -174,7 +176,7 @@ export default function MarksEntryScreen() {
   const canSave = !readOnly && ready > 0 && ready <= MAX_BULK_ITEMS && conflicts.size === 0 && !busy;
   // `exams.isFetching`: a save opens the backend's draft row, and Submit must send the version it now has.
   const canSubmit =
-    !readOnly && rows.length > 0 && changed === 0 && complete === rows.length && !exams.isFetching && !busy;
+    !readOnly && rows.length > 0 && changed === 0 && everyoneDone && !exams.isFetching && !busy;
   const hint =
     conflicts.size > 0
       ? t('attendance.resolveFirst')
@@ -184,7 +186,7 @@ export default function MarksEntryScreen() {
           ? t('marks.incompleteHint')
           : changed > 0
             ? t('marks.saveFirst')
-            : complete < rows.length
+            : !everyoneDone
               ? t('marks.submitNeedsAll')
               : t('marks.noChanges');
 
@@ -262,6 +264,8 @@ export default function MarksEntryScreen() {
               </Banner>
             ) : null}
             {readOnly ? <Banner tone="info">{t('marks.submittedBanner')}</Banner> : null}
+            {subject.isOptional ? <Banner tone="info">{t('marks.optionalSubject')}</Banner> : null}
+            {subject.includeInResults === false ? <Banner tone="info">{t('marks.notCounted')}</Banner> : null}
             {rows.length > 0 ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
                 <Text>{t('marks.summary', { complete, total: rows.length })}</Text>

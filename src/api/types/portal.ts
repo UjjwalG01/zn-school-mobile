@@ -51,6 +51,10 @@ export interface ExamComponent {
 export interface TeacherExamSubject {
   examSubjectId: string;
   subjectName: string;
+  /** A student may be left blank: Submit does not need every student (ADR-0078 D1). Absent (an older server) = required. */
+  isOptional?: boolean;
+  /** false = the marks are recorded but never counted in the total, grade or pass/fail. Absent = counted. */
+  includeInResults?: boolean;
   sectionId: string | null;
   sectionName: string | null;
   components: ExamComponent[];

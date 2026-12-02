@@ -365,6 +365,8 @@ export const en = {
   'marks.submitConflict': 'The submission changed since you opened this screen. It has been refreshed. Check it and submit again.',
   'marks.forbidden': "You can't enter marks for this subject.",
   'marks.notFound': 'This subject is no longer open for marks entry. Go back and choose another.',
+  'marks.optionalSubject': 'Optional subject: leave a student blank if they do not take it.',
+  'marks.notCounted': 'These marks are recorded but not counted in the result.',
   'marks.submitIncomplete': 'Some students are missing marks. Check them, save, and submit again.',
   'marks.discardBody': 'Your unsaved marks will be lost.',
   'marks.header.exam': 'Exam',
