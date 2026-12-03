@@ -22,6 +22,7 @@ jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 jest.mock('../src/providers/QueryProvider', () => ({ QueryProvider: ({ children }: { children: unknown }) => children }));
 jest.mock('../src/auth/SessionEvents', () => ({ SessionEvents: () => null }));
 jest.mock('../src/components/ToastHost', () => ({ ToastHost: () => null }));
+jest.mock('../src/features/push/PushHandler', () => ({ PushHandler: () => null }));
 jest.mock('../src/auth/session', () => ({ restoreSession: jest.fn() }));
 
 beforeEach(async () => {

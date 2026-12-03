@@ -4,7 +4,7 @@
 // `logout` wipes tokens, context, the persisted cache and downloaded files. The tab header already
 // says "Profile", and the license is the administrator's business, so neither is repeated here.
 import Ionicons from '@expo/vector-icons/Ionicons';
-import type { ComponentProps } from 'react';
+import { type ComponentProps, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AccountActions } from '../../components/AccountActions';
@@ -16,6 +16,7 @@ import { Text } from '../../components/Text';
 import { ThemeSwitch } from '../../components/ThemeSwitch';
 import { useMe, useMySchools } from '../../auth/queries';
 import { useSession } from '../../auth/session';
+import { pushDenied } from '../push/push';
 import { t } from '../../i18n';
 import { gutter, iconSize, withAlpha } from '../../theme/tokens';
 import { useTheme } from '../../theme/useTheme';
@@ -58,6 +59,10 @@ export default function ProfileScreen() {
   const me = useMe().data;
   const school = useMySchools().data?.find((candidate) => candidate.tenantId === tenantId);
   const divider = { height: StyleSheet.hairlineWidth, backgroundColor: colors.border };
+  const [notificationsOff, setNotificationsOff] = useState(false);
+  useEffect(() => {
+    void pushDenied().then(setNotificationsOff, () => undefined);
+  }, []);
 
   return (
     <Screen>
@@ -97,6 +102,13 @@ export default function ProfileScreen() {
               {school.name}
             </Text>
           </View>
+        </Card>
+      ) : null}
+      {notificationsOff ? (
+        <Card>
+          <Text tone="muted">
+            {t('profile.notificationsOff')}
+          </Text>
         </Card>
       ) : null}
       <Card>

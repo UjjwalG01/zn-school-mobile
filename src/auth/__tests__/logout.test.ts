@@ -3,6 +3,7 @@ import { QueryClient } from '@tanstack/react-query';
 
 import { logoutRequest } from '../../api/identity';
 import { leaveTracking } from '../../features/driver/gps/controller';
+import { unregisterPush } from '../../features/push/push';
 import { clearCachedFiles } from '../../lib/files';
 import { logout } from '../logout';
 import { getSession, resetSessionForTests, startSession } from '../session';
@@ -20,6 +21,7 @@ jest.mock('@react-native-async-storage/async-storage', () =>
 jest.mock('../../api/identity', () => ({ logoutRequest: jest.fn(async () => undefined) }));
 jest.mock('../../lib/files', () => ({ clearCachedFiles: jest.fn() }));
 jest.mock('../../features/driver/gps/controller', () => ({ leaveTracking: jest.fn(async () => undefined) }));
+jest.mock('../../features/push/push', () => ({ unregisterPush: jest.fn(async () => undefined) }));
 
 async function seed() {
   mockSecure.clear();
@@ -109,5 +111,24 @@ describe('logout (security.md §4)', () => {
     expect(await AsyncStorage.getItem('zn-context')).toBeNull();
     expect(await AsyncStorage.getItem('zn-query-cache')).toBeNull();
     expect(getSession().status).toBe('signed-out');
+  });
+
+  it('removes this phone push token before the revoke call when the session is live (remote true)', async () => {
+    const queryClient = await seed();
+
+    await logout(queryClient);
+
+    expect(unregisterPush).toHaveBeenCalledTimes(1);
+    expect(jest.mocked(unregisterPush).mock.invocationCallOrder[0]).toBeLessThan(
+      jest.mocked(logoutRequest).mock.invocationCallOrder[0],
+    );
+  });
+
+  it('does not touch the push token when the session is already dead (remote false)', async () => {
+    const queryClient = await seed();
+
+    await logout(queryClient, { remote: false });
+
+    expect(unregisterPush).not.toHaveBeenCalled();
   });
 });

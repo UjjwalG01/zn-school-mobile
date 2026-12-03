@@ -7,6 +7,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { restoreSession } from '../src/auth/session';
 import { SessionEvents } from '../src/auth/SessionEvents';
 import { ToastHost } from '../src/components/ToastHost';
+import { PushHandler } from '../src/features/push/PushHandler';
 import { loadStoredLocale, useLocale } from '../src/i18n';
 import { QueryProvider } from '../src/providers/QueryProvider';
 import { loadStoredTheme } from '../src/theme/themePreference';
@@ -32,6 +33,7 @@ export default function RootLayout() {
   return (
     <QueryProvider>
       <SessionEvents />
+      <PushHandler />
       {/* Strings are read when a screen renders, and some are kept in a memo: a new language re-mounts the screens under
           this key so every one is read again. The cache, the session and the navigation state live above or outside it. */}
       <Fragment key={locale}>

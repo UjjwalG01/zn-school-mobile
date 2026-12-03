@@ -49,6 +49,7 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-secure-store',
     'expo-sharing',
+    'expo-notifications',
     [
       'expo-camera',
       {

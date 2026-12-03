@@ -518,6 +518,8 @@ export const en = {
   'profile.email': 'Email',
   'profile.phone': 'Phone',
   'profile.school': 'School',
+  'profile.notificationsOff': 'Notifications are off for this app. Turn them on in the phone settings to be told about your school.',
+  'push.channel': 'School notifications',
 } as const;
 
 export type MessageKey = keyof typeof en;

@@ -1,6 +1,10 @@
 # Transport Phase 6: Guardian bus view and push (mobile part)
 
-Status: **Planned** 2026-12-03, nothing built. Backend part and owner decisions G6-1..G6-5: backend repo
+Status: **6b built 2026-12-03, uncommitted, not run on a phone** (`src/features/push/`, `src/api/devices.ts`, sign-out removes the
+token, Profile line when notifications are off; Expo Go skips registration, push needs the EAS build). The push now carries
+`tenantId` (backend 6b): a tap from another of the person's schools switches to it first. Tap opens the child's screen until the
+bus screen (6c) exists. Unit tests by Haiku, full suite 129/1201 green; mutations caught: tap rule, sign-out unregister. 6c not
+started. Guardian test login on the phone stack: see `TRANSPORT_DRIVER_PLAN.md` §9.
 `docs/project/bus-tracking/transport-phase6-guardian-plan.md`. Starts after the backend endpoints are on 3411.
 
 ## 6b. Push registration (all shells)

@@ -522,4 +522,6 @@ export const ne: Record<MessageKey, string> = {
   'profile.email': 'इमेल',
   'profile.phone': 'फोन',
   'profile.school': 'विद्यालय',
+  'profile.notificationsOff': 'यो एपका सूचनाहरू बन्द छन्। विद्यालयका सूचना पाउन फोनको सेटिङमा खोल्नुहोस्।',
+  'push.channel': 'विद्यालयका सूचनाहरू',
 };
