@@ -227,7 +227,7 @@ The known gaps of this step (token save failure, driver key without a profile, t
 
 # 9. Phone test stack (BT3, 2026-11-25)
 
-API `http://192.168.1.65:3411` (container `zn-mobile-test-api`, image `zn-school-api:mobile-test-20261202` built from backend `9031c60` in a clean worktree, database
+API `http://192.168.1.65:3411` (container `zn-mobile-test-api`, image `zn-school-api:mobile-test-20261203` built from the backend trip-direction worktree (= `8d85748`), previous one kept stopped as `zn-mobile-test-api-20261202`, database
 `zn_school_mobile_test`, 304 migrations since 2026-12-02; backup `db-backups/zn_school_mobile_test-pre-0303-2026-12-02.dump` in the backend repo; the old container is kept stopped as `zn-mobile-test-api-20261125c`). School "portal-teacher school" is licensed for Transport: Bus 1 and Bus 2, route PH-R1 with
 three stops, trips to 2026-12-08 (05:00, 12:00 and 17:00 for driver one; all day for driver two), working hours on. Password as the
 other phone accounts (`TEACHER_APP_PLAN.md` §6.2).
