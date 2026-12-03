@@ -59,6 +59,8 @@ export interface DriverTrip {
   serviceDate: string;
   status: 'scheduled' | 'in_progress' | 'completed' | 'cancelled' | 'aborted';
   tripType: 'regular' | 'special' | 'excursion' | 'other';
+  /** Which way this run goes (ADR-0105); null on a two-way route when the school has not set it. Stops are already in its order. */
+  direction: 'pickup' | 'drop' | null;
   /** `HH:MM` in the school's time zone. */
   departureTime: string;
   endTime: string;

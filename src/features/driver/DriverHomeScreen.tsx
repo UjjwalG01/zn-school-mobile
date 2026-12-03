@@ -24,6 +24,10 @@ import { finishTrip } from './actions';
 import { useDriverTrips } from './queries';
 import { TrackingBanner } from './TrackingBanner';
 
+/** The route name with the way the run goes, so the driver knows whether to collect or bring the students home (ADR-0105). */
+export const routeTitle = (trip: Pick<DriverTrip, 'routeName' | 'direction'>) =>
+  trip.direction ? `${trip.routeName} · ${t(`driver.direction.${trip.direction}`)}` : trip.routeName;
+
 export const TRIP_STATUS: Record<DriverTrip['status'], { label: MessageKey; tone: BadgeTone }> = {
   scheduled: { label: 'driver.status.scheduled', tone: 'neutral' },
   in_progress: { label: 'driver.status.in_progress', tone: 'success' },
@@ -93,11 +97,11 @@ function DriverHome() {
                 <Card
                   tint={running ? colors.success : undefined}
                   onPress={() => router.push({ pathname: '/driver/trip/[id]', params: { id: trip.id } })}
-                  accessibilityLabel={`${trip.routeName}, ${trip.departureTime}, ${t(status.label)}`}
+                  accessibilityLabel={`${routeTitle(trip)}, ${trip.departureTime}, ${t(status.label)}`}
                 >
                   <View style={{ gap: spacing.xs }}>
                     {running ? <Text variant="title">{t('driver.trips.runningNow')}</Text> : null}
-                    <Text variant="bodyLarge">{trip.routeName}</Text>
+                    <Text variant="bodyLarge">{routeTitle(trip)}</Text>
                     <Text tone="muted">
                       {t('driver.trip.times', { from: trip.departureTime, to: trip.endTime })} · {trip.vehicleName}
                     </Text>

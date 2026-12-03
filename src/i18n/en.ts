@@ -104,6 +104,8 @@ export const en = {
   'driver.status.completed': 'Completed',
   'driver.status.cancelled': 'Cancelled',
   'driver.status.aborted': 'Ended by the office',
+  'driver.direction.pickup': 'Pickup',
+  'driver.direction.drop': 'Drop',
   'driver.trip.title': 'Trip',
   'driver.trip.gone': 'This trip is no longer in your list.',
   'driver.trip.vehicle': '{name} ({registration})',

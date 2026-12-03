@@ -184,7 +184,7 @@ Permission `transport.trip.operate`, licence `transport`. The server takes the d
 | Endpoint | Use |
 | --- | --- |
 | `GET /portal/driver/me` | Profile, tracking rules, vehicles for working hours, open session |
-| `GET /portal/driver/trips` | Today's trips, plus one of another day that can be started now or is still running |
+| `GET /portal/driver/trips` | Today's trips, plus one of another day that can be started now or is still running. Each has `direction` (`pickup`, `drop`, or null when the school has not set it on a two-way route) and its stops already in that direction's order (web ADR-0105) |
 | `POST /portal/driver/trips/:id/start`, `…/complete` | `{ trip, session }`; safe to repeat |
 | `POST /portal/driver/sessions`, `…/:id/resume`, `…/:id/end` | Working hours; resume on another phone |
 | `POST /portal/driver/locations` | 1 to 100 points of one session; safe to repeat; 30 a minute |

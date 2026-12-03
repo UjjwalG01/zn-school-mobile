@@ -8,7 +8,7 @@ import { getSchoolToday, getTenantSettings } from '../../../api/settings';
 import { driverMeKey } from '../../../auth/queries';
 import { resetSessionForTests, selectTenant } from '../../../auth/session';
 import { finishTrip } from '../actions';
-import DriverHomeScreen from '../DriverHomeScreen';
+import DriverHomeScreen, { routeTitle } from '../DriverHomeScreen';
 
 const mockRedirect = jest.fn();
 jest.mock('expo-router', () => ({
@@ -103,6 +103,24 @@ describe('driver home', () => {
     expect(labels[1]).toMatch(/^Morning Loop,/);
   });
 
+  it('shows the route with its direction on the trip card and in its label', async () => {
+    const drop = {
+      id: 'D1',
+      routeName: 'Ring Road',
+      direction: 'drop',
+      status: 'scheduled',
+      serviceDate: '2026-11-25',
+      departureTime: '07:00',
+      endTime: '07:45',
+      vehicleName: 'Bus',
+    } as DriverTrip;
+    jest.mocked(getDriverTrips).mockResolvedValue([drop]);
+    await render(<DriverHomeScreen />, { wrapper });
+
+    await waitFor(() => expect(screen.getByText('Ring Road · Drop')).toBeTruthy());
+    expect(screen.getByLabelText(/^Ring Road · Drop, 07:00,/)).toBeTruthy();
+  });
+
   it('offers a retry when the network is down', async () => {
     jest.mocked(getDriverMe).mockRejectedValue(new ApiError(0, 'offline', NETWORK_ERROR_CODE));
     await render(<DriverHomeScreen />, { wrapper });
@@ -152,5 +170,19 @@ describe('driver home', () => {
 
       expect(finishTrip).toHaveBeenCalledWith(client, 't1', running, ME.gps);
     });
+  });
+});
+
+describe('routeTitle', () => {
+  it('appends Pickup for a pickup run', () => {
+    expect(routeTitle({ routeName: 'Ring Road', direction: 'pickup' })).toBe('Ring Road · Pickup');
+  });
+
+  it('appends Drop for a drop run', () => {
+    expect(routeTitle({ routeName: 'Ring Road', direction: 'drop' })).toBe('Ring Road · Drop');
+  });
+
+  it('is only the route name when the direction is null', () => {
+    expect(routeTitle({ routeName: 'Ring Road', direction: null })).toBe('Ring Road');
   });
 });

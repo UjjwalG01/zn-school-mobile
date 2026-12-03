@@ -51,6 +51,7 @@ const TRIP: DriverTrip = {
   notes: null,
   routeCode: 'R1',
   routeName: 'North Loop',
+  direction: null,
   vehicleName: 'Bus 1',
   vehicleRegistrationNo: 'BA 1 KHA 1234',
   stops: [
@@ -108,6 +109,20 @@ describe('trip screen: which trip', () => {
 
     expect(await screen.findByText('North Loop')).toBeTruthy();
     expect(screen.getByText('Scheduled')).toBeTruthy();
+  });
+
+  it('shows the direction after the route name in the title', async () => {
+    jest.mocked(getDriverTrips).mockResolvedValue([{ ...TRIP, direction: 'drop' }]);
+    await renderTrip();
+
+    expect(await screen.findByText('North Loop · Drop')).toBeTruthy();
+    expect(screen.queryByText('North Loop', { exact: true })).toBeNull();
+  });
+
+  it('shows only the route name when the trip has no direction', async () => {
+    await renderTrip();
+
+    expect(await screen.findByText('North Loop', { exact: true })).toBeTruthy();
   });
 });
 

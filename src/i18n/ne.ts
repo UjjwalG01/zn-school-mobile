@@ -106,6 +106,8 @@ export const ne: Record<MessageKey, string> = {
   'driver.status.completed': 'सम्पन्न',
   'driver.status.cancelled': 'रद्द',
   'driver.status.aborted': 'कार्यालयले अन्त्य गर्‍यो',
+  'driver.direction.pickup': 'विद्यार्थी लिने',
+  'driver.direction.drop': 'विद्यार्थी छोड्ने',
   'driver.trip.title': 'यात्रा',
   'driver.trip.gone': 'यो यात्रा अब तपाईंको सूचीमा छैन।',
   'driver.trip.vehicle': '{name} ({registration})',

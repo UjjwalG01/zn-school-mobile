@@ -20,7 +20,7 @@ import { formatTimestamp } from '../../lib/date';
 import { useTheme } from '../../theme/useTheme';
 import { useCalendar } from '../queries';
 import { beginTrip, finishTrip } from './actions';
-import { TRIP_STATUS } from './DriverHomeScreen';
+import { routeTitle, TRIP_STATUS } from './DriverHomeScreen';
 import { useTracking } from './gps/record';
 import { useDriverTrips } from './queries';
 import { TrackingBanner } from './TrackingBanner';
@@ -70,7 +70,7 @@ function Trip() {
             <TrackingBanner me={me.data} trips={trips.data} />
             <Card chevron={false}>
               <View style={{ gap: spacing.xs }}>
-                <Text variant="title">{trip.routeName}</Text>
+                <Text variant="title">{routeTitle(trip)}</Text>
                 <Text tone="muted">
                   {trip.routeCode} · {t('driver.trip.vehicle', { name: trip.vehicleName, registration: trip.vehicleRegistrationNo })}
                 </Text>
