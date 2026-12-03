@@ -520,6 +520,22 @@ export const en = {
   'profile.school': 'School',
   'profile.notificationsOff': 'Notifications are off for this app. Turn them on in the phone settings to be told about your school.',
   'push.channel': 'School notifications',
+
+  'guardian.bus.title': 'Bus',
+  'guardian.bus.pickup': 'Pickup: {route}, stop {stop}',
+  'guardian.bus.drop': 'Drop: {route}, stop {stop}',
+  'guardian.bus.noTrips': 'No bus trip for this child today.',
+  'guardian.bus.open': 'Track the bus',
+  'guardian.bus.none': 'The bus is not on a trip with this child now.',
+  'guardian.bus.waiting': 'The trip has started. Waiting for the bus location.',
+  'guardian.bus.live': 'Live. Last location at {time}.',
+  'guardian.bus.stale': 'The location is late. Last at {time}.',
+  'guardian.bus.offline': 'The bus location is not being received.',
+  'guardian.bus.vehicle': '{name} ({registration})',
+  'guardian.bus.mapLabel': 'Map of the bus and its stops',
+  'guardian.bus.yourStop': "{name} (your child's stop)",
+  'guardian.bus.reached': 'Reached at {time}',
+  'guardian.bus.notReached': 'Not reached yet',
 } as const;
 
 export type MessageKey = keyof typeof en;

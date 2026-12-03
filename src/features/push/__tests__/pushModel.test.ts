@@ -32,14 +32,14 @@ describe('pushHref', () => {
 
   it('opens the child screen for a guardian transport_trip_started with a referenceId', () => {
     expect(pushHref(push('transport_trip_started', 'stu-1'), 'guardian')).toEqual({
-      pathname: '/guardian/students/[studentId]',
+      pathname: '/guardian/bus/[studentId]',
       params: { studentId: 'stu-1' },
     });
   });
 
   it('opens the child screen for a guardian transport_stop_arriving', () => {
     expect(pushHref(push('transport_stop_arriving', 'stu-1'), 'guardian')).toEqual({
-      pathname: '/guardian/students/[studentId]',
+      pathname: '/guardian/bus/[studentId]',
       params: { studentId: 'stu-1' },
     });
   });

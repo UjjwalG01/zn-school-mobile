@@ -1,9 +1,8 @@
 # Transport Phase 6: Guardian bus view and push (mobile part)
 
-Status: **6b built 2026-12-03, uncommitted, not run on a phone** (`src/features/push/`, `src/api/devices.ts`, sign-out removes the
+Status: **6b committed 2026-12-03 (`5de92fa`), 6c committed 2026-12-03; neither run on a phone**. 6c: `src/features/guardian/bus/` (card on the child profile, map screen `/guardian/bus/[studentId]`, Leaflet from `scripts/gen-leaflet.mjs`; a transport push tap now opens the bus screen; trip labels moved to `src/features/transport/tripLabels.ts` for shell isolation). 6c tests by Haiku, full suite 133/1228 green; mutations caught: poll stop, weak = stale, card visibility. 6b (`src/features/push/`, `src/api/devices.ts`, sign-out removes the
 token, Profile line when notifications are off; Expo Go skips registration, push needs the EAS build). The push now carries
-`tenantId` (backend 6b): a tap from another of the person's schools switches to it first. Tap opens the child's screen until the
-bus screen (6c) exists. Unit tests by Haiku, full suite 129/1201 green; mutations caught: tap rule, sign-out unregister. 6c not
+`tenantId` (backend 6b): a tap from another of the person's schools switches to it first. Unit tests by Haiku, full suite 129/1201 green; mutations caught: tap rule, sign-out unregister. 6c not
 started. Guardian test login on the phone stack: see `TRANSPORT_DRIVER_PLAN.md` §9.
 `docs/project/bus-tracking/transport-phase6-guardian-plan.md`. Starts after the backend endpoints are on 3411.
 
@@ -24,7 +23,7 @@ started. Guardian test login on the phone stack: see `TRANSPORT_DRIVER_PLAN.md` 
   `GET /portal/guardian/transport/students/:id`. Hidden when the school has no transport or the child no assignment.
 - Bus screen: `react-native-webview` (approved) with a local HTML page; Leaflet js/css bundled as assets (G6-3), tiles
   from the same OSM origin the web app uses. Polls `/live` every 10 s while focused, stops when blurred or backgrounded.
-- States: not on a trip, waiting for first position, live, stale (from the server's `stale`), offline.
+- States: not on a trip, waiting for first position, live, stale (the server's `tracking` is `weak`), offline (`offline`).
 - Stops in the trip's direction order (ADR-0105). i18n en/ne for every string.
 
 ## Tests

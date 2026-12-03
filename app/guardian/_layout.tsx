@@ -90,6 +90,7 @@ export default function GuardianLayout() {
         />
         <Tabs.Screen name="students/[studentId]" options={{ href: null, title: t('guardian.student.title') }} />
         <Tabs.Screen name="results/[resultId]" options={{ href: null, title: t('guardian.results.detailTitle') }} />
+        <Tabs.Screen name="bus/[studentId]" options={{ href: null, title: t('guardian.bus.title') }} />
         <Tabs.Screen name="inbox" options={{ href: null, title: t('notifications.title') }} />
         <Tabs.Screen name="notices" options={{ href: null, title: t('guardian.notices.title') }} />
         <Tabs.Screen name="calendar" options={{ href: null, title: t('guardian.calendar.title') }} />

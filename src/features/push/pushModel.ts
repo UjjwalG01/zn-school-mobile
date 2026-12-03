@@ -1,6 +1,6 @@
 // Where a tapped push goes (owner decision G6-4, TRANSPORT_GUARDIAN_PLAN §6b). Pure, so the rule is tested without a phone.
 import type { Shell } from '../../auth/tenantStore';
-import { GUARDIAN_INBOX_HREF, guardianStudentHref } from '../guardian/routes';
+import { GUARDIAN_INBOX_HREF, guardianBusHref } from '../guardian/routes';
 
 /** The push `data` the backend sends (notification-fanout): `referenceId` is the student for a guardian's transport push. */
 export interface PushData {
@@ -23,12 +23,12 @@ export function readPushData(data: unknown): PushData | null {
 const isChildTransport = (type: string) => type.startsWith('transport_') && type !== 'transport_tracking_interrupted';
 
 /**
- * The screen a tap opens in the shell now shown: a guardian's transport notice opens that child's screen (its bus card,
- * Phase 6c), anything else the shell's inbox. A driver has no inbox: null keeps the app where it is.
+ * The screen a tap opens in the shell now shown: a guardian's transport notice opens that child's bus screen (Phase 6c),
+ * anything else the shell's inbox. A driver has no inbox: null keeps the app where it is.
  */
 export function pushHref(push: PushData, shell: Shell | null) {
   if (shell === 'guardian') {
-    return isChildTransport(push.type) && push.referenceId ? guardianStudentHref(push.referenceId) : GUARDIAN_INBOX_HREF;
+    return isChildTransport(push.type) && push.referenceId ? guardianBusHref(push.referenceId) : GUARDIAN_INBOX_HREF;
   }
   if (shell === 'teacher') return '/teacher/more/notifications' as const;
   return null;

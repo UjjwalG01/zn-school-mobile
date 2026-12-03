@@ -13,6 +13,7 @@ import { formatDate } from '../../lib/date';
 import { t } from '../../i18n';
 import { useTheme } from '../../theme/useTheme';
 import { useTenantSettings } from '../queries';
+import { BusCard } from './bus/BusCard';
 import { useGuardianChild } from './GuardianChildContext';
 import { useGuardianStudent } from './queries';
 
@@ -55,6 +56,7 @@ export default function GuardianChildProfileScreen() {
                 </Card>
               ))
             )}
+            {studentId ? <BusCard studentId={studentId} /> : null}
             <View style={{ gap: spacing.sm }}>
               <Button title={t('tabs.attendance')} variant="link" onPress={() => openTab('/guardian/attendance')} />
               <Button title={t('guardian.results.title')} variant="link" onPress={() => openTab('/guardian/results')} />

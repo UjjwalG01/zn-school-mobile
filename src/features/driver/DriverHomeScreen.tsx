@@ -14,27 +14,19 @@ import { Card } from '../../components/Card';
 import { DateConfigGate } from '../../components/DateConfigGate';
 import { QueryState } from '../../components/QueryState';
 import { Screen } from '../../components/Screen';
-import { type BadgeTone, StatusBadge } from '../../components/StatusBadge';
+import { StatusBadge } from '../../components/StatusBadge';
 import { Text } from '../../components/Text';
-import { type MessageKey, t } from '../../i18n';
+import { t } from '../../i18n';
 import { formatDate } from '../../lib/date';
 import { useTheme } from '../../theme/useTheme';
 import { useCalendar } from '../queries';
+import { routeTitle, TRIP_STATUS } from '../transport/tripLabels';
 import { finishTrip } from './actions';
 import { useDriverTrips } from './queries';
 import { TrackingBanner } from './TrackingBanner';
 
 /** The route name with the way the run goes, so the driver knows whether to collect or bring the students home (ADR-0105). */
-export const routeTitle = (trip: Pick<DriverTrip, 'routeName' | 'direction'>) =>
-  trip.direction ? `${trip.routeName} · ${t(`driver.direction.${trip.direction}`)}` : trip.routeName;
-
-export const TRIP_STATUS: Record<DriverTrip['status'], { label: MessageKey; tone: BadgeTone }> = {
-  scheduled: { label: 'driver.status.scheduled', tone: 'neutral' },
-  in_progress: { label: 'driver.status.in_progress', tone: 'success' },
-  completed: { label: 'driver.status.completed', tone: 'neutral' },
-  cancelled: { label: 'driver.status.cancelled', tone: 'danger' },
-  aborted: { label: 'driver.status.aborted', tone: 'danger' },
-};
+export { routeTitle, TRIP_STATUS };
 
 export default function DriverHomeScreen() {
   return (

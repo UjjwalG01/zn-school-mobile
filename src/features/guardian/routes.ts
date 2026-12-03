@@ -4,6 +4,10 @@
 export const guardianStudentHref = (studentId: string) =>
   ({ pathname: '/guardian/students/[studentId]', params: { studentId } }) as const;
 
+/** The child's bus on a map (a stack screen, opened from the child's profile and by a transport push). */
+export const guardianBusHref = (studentId: string) =>
+  ({ pathname: '/guardian/bus/[studentId]', params: { studentId } }) as const;
+
 /** One released result of a child (a stack screen, opened from Results). */
 export const guardianResultHref = (studentId: string, resultId: string) =>
   ({ pathname: '/guardian/results/[resultId]', params: { studentId, resultId } }) as const;
