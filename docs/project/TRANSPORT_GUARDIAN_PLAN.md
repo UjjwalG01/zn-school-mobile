@@ -1,0 +1,33 @@
+# Transport Phase 6: Guardian bus view and push (mobile part)
+
+Status: **Planned** 2026-12-03, nothing built. Backend part and owner decisions G6-1..G6-5: backend repo
+`docs/project/bus-tracking/transport-phase6-guardian-plan.md`. Starts after the backend endpoints are on 3411.
+
+## 6b. Push registration (all shells)
+
+- Package: `expo-notifications` (approved 2026-12-03), installed with `npx expo install`. Native module: new EAS dev build;
+  the owner adds the FCM v1 key to EAS before the build.
+- After login and on app start with a session: ask permission once (Android 13+), get the Expo push token with the
+  `projectId` from `app.config.ts`, `POST /portal/devices`. Sign-out calls `DELETE /portal/devices` before tokens are
+  cleared; a failure there does not block sign-out.
+- Tap handling (G6-4): `data.type` starting `transport_` with a `referenceId` that is one of the current school's
+  children opens that child's bus screen; anything else opens the inbox. Cold start uses the last notification response.
+- Denied permission: no error, inbox still works; a line in Profile says notifications are off.
+
+## 6c. Guardian bus card and map
+
+- Child screen: a bus card (route, the child's stop, today's trips with status) from
+  `GET /portal/guardian/transport/students/:id`. Hidden when the school has no transport or the child no assignment.
+- Bus screen: `react-native-webview` (approved) with a local HTML page; Leaflet js/css bundled as assets (G6-3), tiles
+  from the same OSM origin the web app uses. Polls `/live` every 10 s while focused, stops when blurred or backgrounded.
+- States: not on a trip, waiting for first position, live, stale (from the server's `stale`), offline.
+- Stops in the trip's direction order (ADR-0105). i18n en/ne for every string.
+
+## Tests
+
+Unit (Haiku): token register/unregister, tap routing incl. a child of another school, poll start/stop on focus,
+the four states. Mutation check on tap routing and poll stop. Typecheck, lint. Not run on a phone until the owner does.
+
+## Docs
+
+`API_CONTRACT.md` guardian transport rows, `project-status.md`, run sheet steps for the guardian (owner's phone).
