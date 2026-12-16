@@ -8,12 +8,10 @@ access: Read
 
 ## Status
 
-Designed. Depends on backend B1 (mobile sessions), B2 (phone login), B3 (activation code) —
-all **Proposed and not built** (verified 2026-10-16; they are backend work package WP-1). Today's
-backend behavior is noted where it differs. In the mobile repo the parts that need no new backend
-are built (email login, SecureStore tokens, single-flight refresh, logout, school/shell resolution);
-activation, phone login, biometric unlock and change password remain — see `project-status.md` and
-M1 in `docs/project/roadmap.md`.
+Built in part. Backend B1 (mobile sessions), B2 (phone login) and B3 (activation code) are built. In the mobile repo,
+login by phone or email, activation (typed code, no QR scan), SecureStore tokens, single-flight refresh, logout and
+school/shell resolution are built; biometric unlock and change password remain (and their packages are not installed) —
+see `project-status.md` and M1 in `docs/project/roadmap.md`. Not yet run on a phone.
 
 ---
 

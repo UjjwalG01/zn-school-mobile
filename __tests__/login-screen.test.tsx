@@ -42,7 +42,7 @@ describe('Login screen', () => {
 
   it('shows school-neutral branding, both fields and the activate link', async () => {
     await render(<LoginScreen />);
-    expect(screen.getByText('Orbis Education')).toBeTruthy();
+    expect(screen.getByText('Shaurya')).toBeTruthy();
     expect(screen.getByLabelText('Phone or email')).toBeTruthy();
     expect(screen.getByLabelText('Password')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Sign in with your school' })).toBeTruthy();
@@ -89,7 +89,7 @@ describe('Login screen', () => {
     await render(<LoginScreen />);
     await fill('teacher@school.np', 'wrong');
     await fireEvent.press(screen.getByRole('button', { name: 'Sign in with your school' }));
-    expect(await screen.findByText('Incorrect email or password. Please try again.')).toBeTruthy();
+    expect(await screen.findByText('Incorrect phone, email or password. Please try again.')).toBeTruthy();
     expect(mockReplace).not.toHaveBeenCalled();
   });
 

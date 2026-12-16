@@ -17,7 +17,7 @@ import { Text } from '../../components/Text';
 import { t } from '../../i18n';
 import { formatTimestamp } from '../../lib/date';
 import { useTheme } from '../../theme/useTheme';
-import { useCalendar } from '../queries';
+import { useCalendar, useTenantSettings } from '../queries';
 import { beginWorkingHours, finishWorkingHours } from './actions';
 import { TrackingBanner } from './TrackingBanner';
 
@@ -32,6 +32,7 @@ export default function WorkingHoursScreen() {
 function WorkingHours() {
   const { spacing } = useTheme();
   const calendar = useCalendar();
+  const zone = useTenantSettings().data?.timezone;
   const queryClient = useQueryClient();
   const { tenantId } = useSession();
   const me = useDriverMe(tenantId);
@@ -64,7 +65,7 @@ function WorkingHours() {
                     <Text variant="bodyLarge">
                       {data.vehicles.find((vehicle) => vehicle.id === open.vehicleId)?.name ?? t('driver.hours.vehicle')}
                     </Text>
-                    <Text tone="muted">{t('driver.hours.until', { time: formatTimestamp(Date.parse(open.expiresAt), calendar) })}</Text>
+                    <Text tone="muted">{t('driver.hours.until', { time: formatTimestamp(Date.parse(open.expiresAt), calendar, zone) })}</Text>
                   </View>
                 </Card>
                 <Button

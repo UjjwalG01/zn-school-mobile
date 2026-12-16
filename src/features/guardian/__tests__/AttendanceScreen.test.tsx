@@ -9,6 +9,7 @@ import { useSchoolTodayQuery } from '../../queries';
 
 jest.mock('../queries', () => ({ useGuardianAttendance: jest.fn(), useGuardianStudents: jest.fn() }));
 jest.mock('../../queries', () => ({
+  useCalendar: () => 'gregorian',
   useSchoolTodayQuery: jest.fn(),
   useTenantSettings: () => ({ data: { currencyCode: null, calendarPreference: 'gregorian' } }),
 }));

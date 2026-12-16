@@ -124,11 +124,12 @@ describe('logout (security.md §4)', () => {
     );
   });
 
-  it('does not touch the push token when the session is already dead (remote false)', async () => {
+  it('still removes the push token when the session is already dead (remote false), as a release', async () => {
     const queryClient = await seed();
 
     await logout(queryClient, { remote: false });
 
-    expect(unregisterPush).not.toHaveBeenCalled();
+    expect(unregisterPush).toHaveBeenCalledWith(false);
+    expect(logoutRequest).not.toHaveBeenCalled();
   });
 });

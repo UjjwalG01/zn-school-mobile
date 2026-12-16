@@ -23,6 +23,14 @@ export function readPushData(data: unknown): PushData | null {
 const isChildTransport = (type: string) => type.startsWith('transport_') && type !== 'transport_tracking_interrupted';
 
 /**
+ * The shell a tap needs first, or null to stay: a child's transport notice is a guardian's, so a person who is also a teacher
+ * and has the teacher shell open is moved to the guardian shell (fix B). The server still checks the guardian link on every call.
+ */
+export function pushShell(push: PushData, shell: Shell | null, shells: readonly Shell[]): Shell | null {
+  return isChildTransport(push.type) && shell !== 'guardian' && shells.includes('guardian') ? 'guardian' : null;
+}
+
+/**
  * The screen a tap opens in the shell now shown: a guardian's transport notice opens that child's bus screen (Phase 6c),
  * anything else the shell's inbox. A driver has no inbox: null keeps the app where it is.
  */

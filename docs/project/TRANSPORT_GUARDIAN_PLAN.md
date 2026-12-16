@@ -2,9 +2,16 @@
 
 Status: **6b committed 2026-12-03 (`5de92fa`), 6c committed 2026-12-03; neither run on a phone**. 6c: `src/features/guardian/bus/` (card on the child profile, map screen `/guardian/bus/[studentId]`, Leaflet from `scripts/gen-leaflet.mjs`; a transport push tap now opens the bus screen; trip labels moved to `src/features/transport/tripLabels.ts` for shell isolation). 6c tests by Haiku, full suite 133/1228 green; mutations caught: poll stop, weak = stale, card visibility. 6b (`src/features/push/`, `src/api/devices.ts`, sign-out removes the
 token, Profile line when notifications are off; Expo Go skips registration, push needs the EAS build). The push now carries
-`tenantId` (backend 6b): a tap from another of the person's schools switches to it first. Unit tests by Haiku, full suite 129/1201 green; mutations caught: tap rule, sign-out unregister. 6c not
-started. Guardian test login on the phone stack: see `TRANSPORT_DRIVER_PLAN.md` §9.
-`docs/project/bus-tracking/transport-phase6-guardian-plan.md`. Starts after the backend endpoints are on 3411.
+`tenantId` (backend 6b): a tap from another of the person's schools switches to it first. Unit tests by Haiku, full suite 129/1201 green; mutations caught: tap rule, sign-out unregister. (6c was
+built and committed later the same day, see the status line above.) Guardian test login on the phone stack: see `TRANSPORT_DRIVER_PLAN.md` §9.
+
+**Follow-up fixes (2026-12-03), built, uncommitted, not run on a phone:** A dead-session sign-out releases the push token
+(`POST /portal/devices/release`), B a child's transport push moves a teacher+guardian to the guardian shell, C (backend) a late
+`scheduled` trip still startable follows a schedule direction change, E the bus card refreshes when the live trip changes, F the bus
+screens show times in the school's time zone. D (OSM tiles on real devices) waits for the phone run. Tests by Haiku: mobile full
+suite 133/1235 green, 7/7 mutations caught; backend e2e communication 53/53, transport-trips 72/72. Details:
+`HANDOVER_TRANSPORT_PHASE6_FIXES.md`.
+The backend half of this phase is planned in the backend repo's `docs/project/bus-tracking/transport-phase6-guardian-plan.md`.
 
 ## 6b. Push registration (all shells)
 

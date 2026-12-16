@@ -1,8 +1,10 @@
 // Guardian result detail (G4): one released result with its subject marks. It reads the child's results list (the same cache the
 // Results tab filled), so no extra request is made; a result that is no longer released shows the empty message and goes back.
 import { useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import { Modal, ScrollView, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { GuardianResult } from '../../api/portal';
 import { Button } from '../../components/Button';
@@ -67,14 +69,18 @@ function ResultFigures({ result }: { result: GuardianResult }) {
  * when the guardian taps Download inside it. The server decides what the guardian may have; a refusal is shown in words, never guessed.
  */
 function MarksheetPreview({ result }: { result: GuardianResult }) {
-  const { spacing } = useTheme();
+  const { spacing, colors, scheme } = useTheme();
   const [open, setOpen] = useState(false);
   const download = useMarksheetDownload(result.resultId);
   const close = () => setOpen(false);
   return (
     <>
       <Button title={t('documents.preview')} onPress={() => setOpen(true)} />
-      <Modal visible={open} animationType="slide" onRequestClose={close}>
+      {/* A modal draws on white by default and under the notch: give it the screen colour and the safe area. It has no brand
+          header, so the status bar icons follow the scheme while it is open (the root's light icons come back on close). */}
+      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
+        {open ? <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} /> : null}
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
         <ScrollView>
           <View style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.lg, gap: spacing.md }}>
             <Text variant="title">{t('documents.previewTitle')}</Text>
@@ -88,6 +94,7 @@ function MarksheetPreview({ result }: { result: GuardianResult }) {
             <Button title={t('documents.close')} variant="link" onPress={close} />
           </View>
         </ScrollView>
+        </SafeAreaView>
       </Modal>
     </>
   );

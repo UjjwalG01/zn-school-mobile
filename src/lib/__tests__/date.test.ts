@@ -14,6 +14,7 @@ import {
   shiftMonth,
   toIsoDate,
 } from '../date';
+import { setLocale } from '../../i18n';
 
 describe('shiftMonth / formatMonth', () => {
   it('moves by whole months across year ends', () => {
@@ -104,6 +105,26 @@ describe('formatTimestamp', () => {
   });
 });
 
+describe('formatTimestamp in the school zone (fix F)', () => {
+  // 2026-12-03 18:30 UTC is 00:15 on 2026-12-04 in Asia/Kathmandu (UTC+05:45).
+  const ms = Date.UTC(2026, 11, 3, 18, 30);
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('uses the school zone for both the time and the "is it today" check', () => {
+    jest.useFakeTimers().setSystemTime(Date.UTC(2026, 11, 3, 19, 0)); // Kathmandu 12-04 00:45: same day
+    expect(formatTimestamp(ms, 'gregorian', 'Asia/Kathmandu')).toBe('00:15');
+
+    jest.useFakeTimers().setSystemTime(Date.UTC(2026, 11, 4, 19, 0)); // Kathmandu 12-05 00:45: another day
+    expect(formatTimestamp(ms, 'gregorian', 'Asia/Kathmandu')).toBe('2026-12-04 00:15');
+  });
+
+  it('falls back to the phone zone for an invalid zone', () => {
+    expect(formatTimestamp(ms, 'gregorian', 'Not/AZone')).toBe(formatTimestamp(ms, 'gregorian'));
+  });
+});
+
 describe('date module', () => {
   it('uses the local date parts, not UTC', () => {
     expect(toIsoDate(new Date(2024, 3, 13, 23, 59))).toBe('2024-04-13');
@@ -137,5 +158,15 @@ describe('date module', () => {
     expect(formatAlternateDate('2024-04-13', 'gregorian')).toBe('2081-01-01');
     expect(formatAlternateDate('2024-04-13', 'nepali')).toBe('2024-04-13');
     expect(formatAlternateDate('1900-01-01', 'gregorian')).toBeNull();
+  });
+});
+
+describe('Nepali month names', () => {
+  afterEach(() => setLocale('en'));
+
+  it('names the AD month in Nepali, and keeps the full name in formatDayMonth', () => {
+    setLocale('ne');
+    expect(formatMonth('2026-10')).toBe('अक्टोबर 2026');
+    expect(formatDayMonth('2026-10-21', 'gregorian')).toEqual({ day: '21', month: 'अक्टोबर' });
   });
 });

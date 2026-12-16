@@ -10,7 +10,7 @@ access: Read
 
 Designed (2026-10-14), re-checked against the backend 2026-10-16. The scaffolding (client, cache,
 theme, session, school/shell resolution) is built in the mobile repo — see
-`docs/project/project-status.md`; no feature screen exists yet. Decisions marked **Proposed** need
+`docs/project/project-status.md`; teacher, guardian and driver screens are built since. Decisions marked **Proposed** need
 user approval before code depends on them.
 
 ---
@@ -79,7 +79,10 @@ without extra calls; they are revalidated in the background.
 
 # 4. Navigation
 
-expo-router file-based groups: `(auth)`, `teacher`, `guardian`, `driver`. Each shell is a tab layout. The
+expo-router file-based groups: `(auth)`, `teacher`, `guardian`, `driver`. The teacher shell is a tab layout (some tabs are
+nested stacks); the guardian and driver shells are a stack over a `(tabs)` group, so their detail screens (child profile,
+result, bus, inbox, notices, calendar; a trip) open above the tab bar with a back arrow and the iOS swipe back (owner
+approved, 2026-12-03). The
 teacher tabs come from the **feature registry** (see `FEATURE_MODULES.md`); the guardian and driver tabs are a fixed list in
 their layouts. Deep links use
 the `znschool://` scheme (activation, later notifications).
@@ -105,13 +108,13 @@ from `@expo/vector-icons` (owner decision 2026-10-21).
   Student details (guardians' phone numbers, health data). It is still removed by key prefix on a school switch and
   sign-out. A request function keeps only the fields its screens read (`src/api/academic.ts`, `src/api/portal.ts`), so a
   field the screen never shows cannot reach any cache.
-- **Planned, not built (2026-10-22):** wiping a school's cached data when access is revoked (ADR-0065 D8). The rule to
-  build (wipe on a revocation shown by a fresh permission check, or on every plain 403) is open decision A14; see
-  `docs/project/DEFERRED_WORK_REQUIREMENTS.md` §1.
+- **Built (2026-10-26):** wiping a school's cached data when access is revoked (ADR-0065 D8), on a plain 403; see
+  `docs/project/project-status.md` and `docs/project/DEFERRED_WORK_REQUIREMENTS.md` §1.
 - `refetchOnWindowFocus` → replaced by app-foreground refetch, throttled to once per 60 s, and only
   for stale queries.
-- No polling anywhere. While a driver's tracking session is open, each GPS fix may upload the queued positions (backend
-  ADR-0099 D8; planned, Transport Phase 5.3).
+- One poll only: the guardian bus screen asks `…/live` every 10 s while it is open (`src/features/guardian/bus/queries.ts`).
+  While a driver's tracking session is open, each GPS fix may upload the queued positions (backend ADR-0099 D8; built,
+  Transport Phase 5.3).
 - Mutations invalidate only their own keys.
 
 Load-reduction summary (why the app is light on the server):
@@ -131,7 +134,7 @@ Load-reduction summary (why the app is light on the server):
 
 - Reads: show persisted cache with an "as of <time>" banner when offline.
 - Writes: blocked with a clear message when offline; never silently queued. Exception: a driver's GPS positions (backend
-  ADR-0099 D8; planned, Transport Phase 5.3).
+  ADR-0099 D8; built, Transport Phase 5.3).
 - Offline write queue is M6 (backend Phase 10) — do not build earlier.
 
 ---

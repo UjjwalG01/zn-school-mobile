@@ -5,14 +5,13 @@
 import type { CalendarItem } from '../../api/types/calendar';
 import type { ColorTokens } from '../../theme/tokens';
 import {
-  AD_MONTHS,
   adIsoToBs,
   BS_MAX_YEAR,
   BS_MIN_YEAR,
-  BS_MONTHS,
   bsToAdIso,
   type CalendarPreference,
   daysInBsMonth,
+  monthName,
   shiftIsoDate,
   toIsoDate,
 } from '../../lib/date';
@@ -92,7 +91,7 @@ export function layoutMonth(ref: MonthRef, calendar: CalendarPreference): MonthL
   ];
   while (days.length % 7 !== 0) days.push(null);
   return {
-    title: `${(bs ? BS_MONTHS : AD_MONTHS)[ref.month]} ${ref.year}`,
+    title: `${monthName(bs ? 'bs' : 'ad', ref.month)} ${ref.year}`,
     first,
     last: shiftIsoDate(first, length - 1),
     weeks: Array.from({ length: days.length / 7 }, (_, week) => days.slice(week * 7, week * 7 + 7)),

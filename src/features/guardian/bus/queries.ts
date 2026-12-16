@@ -1,6 +1,6 @@
 // Guardian bus reads. The summary is Daily class; the live read polls every 10 s only while the bus screen is focused and the app is
 // in the foreground (ADR-0099 D6), and never reaches the disk (a child's bus position is not kept after the app closes).
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
@@ -38,10 +38,11 @@ export function useAppActive(): boolean {
  */
 export function useChildBusLive(studentId: string | null) {
   const { tenantId } = useSession();
+  const queryClient = useQueryClient();
   const focused = useIsFocused();
   const active = useAppActive();
   const polling = focused && active;
-  return useQuery({
+  const live = useQuery({
     queryKey: tenantKey(tenantId ?? 'none', 'guardian', studentId ?? 'none', 'bus', 'live'),
     queryFn: () => getChildBusLive(studentId!),
     staleTime: 0,
@@ -50,4 +51,15 @@ export function useChildBusLive(studentId: string | null) {
     meta: { persist: false },
     enabled: polling && tenantId !== null && studentId !== null,
   });
+  // The card's trip list is Daily class: when the running trip starts, changes status or ends, it is read again, so the card
+  // never says Scheduled while this screen shows the bus moving (fix E). Location polling stays on this screen only.
+  const tripKey = live.data ? `${live.data.trip?.id ?? ''}:${live.data.trip?.status ?? ''}` : null;
+  useEffect(() => {
+    if (tripKey === null) return;
+    void queryClient.invalidateQueries({
+      queryKey: tenantKey(tenantId ?? 'none', 'guardian', studentId ?? 'none', 'bus'),
+      exact: true,
+    });
+  }, [tripKey, queryClient, tenantId, studentId]);
+  return live;
 }

@@ -17,6 +17,7 @@ import { useTheme } from '../../../theme/useTheme';
 import { Section } from '../home/sections/Section';
 import { colorFor, weekdayOf } from '../../calendar/calendarModel';
 import { MonthGrid } from '../../calendar/MonthGrid';
+import { useTenantSettings } from '../../queries';
 import type { CalendarBoardState } from './useCalendarBoard';
 
 const KIND_KEY = {
@@ -55,6 +56,7 @@ function ItemCard({ item, calendar }: { item: CalendarItem; calendar: CalendarPr
 }
 
 function NoticeCard({ notice, calendar }: { notice: Notice; calendar: CalendarPreference }) {
+  const zone = useTenantSettings().data?.timezone;
   const { spacing } = useTheme();
   const [open, setOpen] = useState(false);
   return (
@@ -63,7 +65,7 @@ function NoticeCard({ notice, calendar }: { notice: Notice; calendar: CalendarPr
         {notice.title}
       </Text>
       <Text variant="caption" tone="muted">
-        {formatTimestamp(Date.parse(notice.publishedAt), calendar)}
+        {formatTimestamp(Date.parse(notice.publishedAt), calendar, zone)}
       </Text>
       <Text variant="body" numberOfLines={open ? undefined : 3}>
         {notice.body}

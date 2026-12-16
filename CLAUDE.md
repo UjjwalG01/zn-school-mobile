@@ -89,7 +89,7 @@ Do not pull ahead:
 
 - offline writes (M6, tied to backend roadmap Phase 10). The one exception is the driver's GPS queue (backend ADR-0099 D8):
   positions only, never another write
-- notices / push notifications (M4, tied to backend roadmap Phase 9)
+- SMS / e-mail notifications (M4; the inbox, notices and push registration are built, moved forward by the owner)
 - future teacher features (M5)
 
 If extra work is discovered, report it as blocker / required follow-up / optional / future work.

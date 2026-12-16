@@ -6,6 +6,7 @@ import type { DriverMe, DriverSession } from '../src/api/driver';
 import { driverMeKey } from '../src/auth/queries';
 import { resetSessionForTests, selectTenant, setShells, startSession } from '../src/auth/session';
 import DriverLayout from '../app/driver/_layout';
+import DriverTabsLayout from '../app/driver/(tabs)/_layout';
 
 // The follow hook needs a QueryClientProvider and the native location modules; its own test covers it.
 jest.mock('../src/features/driver/gps/useFollowTracking', () => ({ useFollowTracking: jest.fn() }));
@@ -21,8 +22,13 @@ jest.mock('expo-router', () => {
     mockScreens.push({ name, href: options?.href });
     return null;
   };
+  const Stack = ({ children }: { children: ReactNode }) => createElement(View, null, children);
+  Stack.Screen = function MockStackScreen() {
+    return null;
+  };
   return {
     Tabs,
+    Stack,
     Redirect: ({ href }: { href: string }) => {
       mockRedirect(href);
       return null;
@@ -55,10 +61,10 @@ const OPEN_HOURS: DriverSession = {
 };
 
 let client: QueryClient;
-const renderLayout = () =>
+const renderLayout = (Layout: () => ReactNode = DriverTabsLayout) =>
   render(
     <QueryClientProvider client={client}>
-      <DriverLayout />
+      <Layout />
     </QueryClientProvider>,
   );
 /** The tabs the layout declared, with their `href` option (`null` = hidden). */
@@ -80,7 +86,7 @@ afterEach(() => {
 describe('driver tab layout', () => {
   it('redirects to /resolve when the active shell is not the driver shell', async () => {
     setShells(['teacher', 'driver'], 'teacher');
-    await renderLayout();
+    await renderLayout(DriverLayout);
 
     expect(mockRedirect).toHaveBeenCalledWith('/resolve');
     expect(mockScreens).toEqual([]);
@@ -92,8 +98,8 @@ describe('driver tab layout', () => {
     await renderLayout();
 
     expect(mockRedirect).not.toHaveBeenCalled();
-    expect(mockScreens.map((screen) => screen.name)).toEqual(['index', 'working-hours', 'profile', 'trip/[id]']);
-    expect(tabs()).toMatchObject({ index: undefined, profile: undefined, 'trip/[id]': null });
+    expect(mockScreens.map((screen) => screen.name)).toEqual(['index', 'working-hours', 'profile']);
+    expect(tabs()).toMatchObject({ index: undefined, profile: undefined });
   });
 
   it('hides the Working hours tab when the school does not allow that mode and no session is open', async () => {

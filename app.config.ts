@@ -16,7 +16,7 @@ if (appEnv !== 'development' && !apiUrl.startsWith('https://')) {
 }
 
 const config: ExpoConfig = {
-  name: 'Orbis Education',
+  name: 'Shaurya',
   slug: 'zn-school-mobile',
   version: '1.0.0',
   scheme: 'znschool',
@@ -50,13 +50,8 @@ const config: ExpoConfig = {
     'expo-secure-store',
     'expo-sharing',
     'expo-notifications',
-    [
-      'expo-camera',
-      {
-        cameraPermission: 'Allow $(PRODUCT_NAME) to use the camera to scan your activation QR code.',
-        recordAudioAndroid: false,
-      },
-    ],
+    // No camera or Face ID plugin: activation is typed and there is no biometric unlock yet, and store review rejects a
+    // permission prompt for a feature the app does not have. Add expo-camera / expo-local-authentication back with the feature.
     [
       'expo-location',
       {
@@ -66,10 +61,6 @@ const config: ExpoConfig = {
         locationAlwaysPermission: false,
         locationAlwaysAndWhenInUsePermission: false,
       },
-    ],
-    [
-      'expo-local-authentication',
-      { faceIDPermission: 'Allow $(PRODUCT_NAME) to use Face ID to unlock the app.' },
     ],
   ],
   experiments: { typedRoutes: true },

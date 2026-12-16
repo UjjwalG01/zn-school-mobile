@@ -20,9 +20,11 @@ export interface CardProps {
   accessibilityLabel?: string;
   /** A coloured border for a card that needs attention (a conflict, a refusal). The card must also say why in text. */
   emphasis?: 'warning' | 'danger';
+  /** For a card that opens in place (a notice): screen readers announce expanded / collapsed. */
+  expanded?: boolean;
 }
 
-export function Card({ children, tint, onPress, chevron = true, accessibilityLabel, emphasis }: CardProps) {
+export function Card({ children, tint, onPress, chevron = true, accessibilityLabel, emphasis, expanded }: CardProps) {
   const { colors, spacing, radius } = useTheme();
   const surface = {
     backgroundColor: tint ? withAlpha(tint, TINT_OPACITY) : colors.card,
@@ -45,6 +47,7 @@ export function Card({ children, tint, onPress, chevron = true, accessibilityLab
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
       style={({ pressed }) => [
         styles.base,
         surface,

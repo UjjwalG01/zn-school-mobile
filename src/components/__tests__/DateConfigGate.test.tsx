@@ -15,10 +15,10 @@ jest.mock('../../api/settings');
 const SERVER_TODAY = '2031-05-17';
 
 let client: QueryClient;
-const renderGate = (children: ReactElement = <Text>content</Text>) =>
+const renderGate = (children: ReactElement = <Text>content</Text>, needsToday?: boolean) =>
   render(
     <QueryClientProvider client={client}>
-      <DateConfigGate>{children}</DateConfigGate>
+      <DateConfigGate needsToday={needsToday}>{children}</DateConfigGate>
     </QueryClientProvider>,
   );
 
@@ -60,6 +60,13 @@ describe('DateConfigGate', () => {
     expect(await screen.findByText(SERVER_TODAY)).toBeTruthy();
     expect(screen.getByText('nepali')).toBeTruthy();
     expect(getSchoolToday).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders children with cached settings while the school today is still pending, when needsToday is false', async () => {
+    jest.mocked(getTenantSettings).mockResolvedValue({ calendarPreference: 'nepali' });
+    jest.mocked(getSchoolToday).mockReturnValue(new Promise(() => undefined));
+    await renderGate(<Calendar />, false);
+    expect(await screen.findByText('nepali')).toBeTruthy();
   });
 
   it('blocks the screen while loading', async () => {

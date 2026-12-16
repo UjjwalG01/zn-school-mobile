@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react-native';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
 import type { ReactNode } from 'react';
 
+import { tenantKey } from '../../../../api/queryKeys';
 import { getChildBusLive } from '../../../../api/transport';
 import { useSession } from '../../../../auth/session';
 import { BUS_POLL_MS, useChildBusLive } from '../queries';
@@ -73,5 +74,33 @@ describe('useChildBusLive polling', () => {
     await emit('background');
     await act(async () => jest.advanceTimersByTime(BUS_POLL_MS * 3));
     expect(getChildBusLive).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useChildBusLive refreshes the bus summary (fix E)', () => {
+  it('re-reads the summary on the first read, when the trip changes and when it ends, not on a same-status poll', async () => {
+    const invalidate = jest.spyOn(client, 'invalidateQueries');
+    const summaryKey = tenantKey('t1', 'guardian', 'stu-1', 'bus');
+    jest.mocked(getChildBusLive)
+      .mockResolvedValueOnce({ ...LIVE, trip: { id: 'trip-1', status: 'scheduled' } } as never)
+      .mockResolvedValueOnce({ ...LIVE, trip: { id: 'trip-1', status: 'in_progress' } } as never)
+      .mockResolvedValueOnce(LIVE as never)
+      .mockResolvedValue(LIVE as never);
+
+    // react-query delivers each result on a 0 ms timer, so each step advances the poll and then flushes that delivery.
+    const tick = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+    await renderHook(() => useChildBusLive('stu-1'), { wrapper });
+    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(1));
+    expect(invalidate).toHaveBeenLastCalledWith({ queryKey: summaryKey, exact: true });
+
+    await tick(BUS_POLL_MS);
+    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(2));
+
+    await tick(BUS_POLL_MS);
+    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(3));
+
+    await tick(BUS_POLL_MS);
+    await tick(BUS_POLL_MS);
+    expect(invalidate).toHaveBeenCalledTimes(3);
   });
 });

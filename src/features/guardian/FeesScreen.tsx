@@ -12,14 +12,14 @@ import { formatDate } from '../../lib/date';
 import { formatMoney } from '../../lib/money';
 import { t } from '../../i18n';
 import { useTheme } from '../../theme/useTheme';
-import { useTenantSettings } from '../queries';
+import { useCalendar, useTenantSettings } from '../queries';
 import { ChildFrame } from './GuardianChildContext';
 import { type FeeSummary, feeSummary } from './feesModel';
 import { useGuardianFees } from './queries';
 
 function Summary({ summary, currencyCode }: { summary: FeeSummary; currencyCode: string | null }) {
   const { spacing } = useTheme();
-  const calendar = useTenantSettings().data?.calendarPreference ?? 'gregorian';
+  const calendar = useCalendar();
   const money = (amount: string) => formatMoney(amount, currencyCode);
   return (
     <View style={{ gap: spacing.md }}>

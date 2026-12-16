@@ -10,7 +10,10 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('../../../useVisibleFeatures', () => ({ useVisibilityContext: jest.fn() }));
 jest.mock('../queries', () => ({ useChildBus: jest.fn() }));
-jest.mock('../../../queries', () => ({ useCalendar: () => 'gregorian' }));
+jest.mock('../../../queries', () => ({
+  useCalendar: () => 'gregorian',
+  useTenantSettings: () => ({ data: { calendarPreference: 'gregorian', timezone: 'Asia/Kathmandu' } }),
+}));
 
 const ctx = (overrides: Partial<VisibilityContext> = {}): VisibilityContext =>
   ({

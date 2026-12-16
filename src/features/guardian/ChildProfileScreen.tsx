@@ -12,7 +12,7 @@ import { Text } from '../../components/Text';
 import { formatDate } from '../../lib/date';
 import { t } from '../../i18n';
 import { useTheme } from '../../theme/useTheme';
-import { useTenantSettings } from '../queries';
+import { useCalendar } from '../queries';
 import { BusCard } from './bus/BusCard';
 import { useGuardianChild } from './GuardianChildContext';
 import { useGuardianStudent } from './queries';
@@ -22,7 +22,7 @@ export default function GuardianChildProfileScreen() {
   const router = useRouter();
   const { select } = useGuardianChild();
   const { spacing } = useTheme();
-  const calendar = useTenantSettings().data?.calendarPreference ?? 'gregorian';
+  const calendar = useCalendar();
   const query = useGuardianStudent(studentId ?? null);
   const profile = query.data;
 

@@ -4,6 +4,8 @@
 // Never format a date inline in a screen — go through here.
 import NepaliDate, { dateConfigMap } from 'nepali-date-converter';
 
+import { getLocale, type MessageKey, t } from '../i18n';
+
 /** Tenant setting value (`gregorian` | `nepali`) — read from the API, never hardcoded. */
 export type CalendarPreference = 'gregorian' | 'nepali';
 
@@ -94,8 +96,13 @@ export function shiftMonth(month: string, months: number): string {
 /** "October 2026" for an AD `YYYY-MM` (the month the backend filtered by); the input if malformed. */
 export function formatMonth(month: string): string {
   const match = MONTH_RE.exec(month);
-  const name = match ? AD_MONTHS[Number(match[2]) - 1] : undefined;
-  return match && name ? `${name} ${match[1]}` : month;
+  const index = match ? Number(match[2]) - 1 : -1;
+  return match && index >= 0 && index < 12 ? `${monthName('ad', index)} ${match[1]}` : month;
+}
+
+/** A month's display name (0-indexed) in the app's language. BS_MONTHS / AD_MONTHS stay the converter's keys, never shown. */
+export function monthName(calendar: 'ad' | 'bs', month: number): string {
+  return t(`month.${calendar}.${month}` as MessageKey);
 }
 
 /** BS parts → canonical AD ISO. */
@@ -153,8 +160,9 @@ export function formatDayMonth(iso: string, calendar: CalendarPreference): { day
   if (!bs && !ad) return { day: iso, month: '' };
   const monthIndex = bs ? bs.month : Number(ad![2]) - 1;
   const day = bs ? bs.date : Number(ad![3]);
-  const names: readonly string[] = bs ? BS_MONTHS : AD_MONTHS;
-  return { day: String(day).padStart(2, '0'), month: names[monthIndex]!.slice(0, 3) };
+  const name = monthName(bs ? 'bs' : 'ad', monthIndex);
+  // Three letters in English; Nepali names are short already, and slicing could split a vowel sign off its letter.
+  return { day: String(day).padStart(2, '0'), month: getLocale() === 'en' ? name.slice(0, 3) : name };
 }
 
 /** The other calendar's text, for the long-press / secondary line; null if not representable. */
@@ -164,11 +172,36 @@ export function formatAlternateDate(iso: string, calendar: CalendarPreference): 
   return bs ? formatParts(bs) : null;
 }
 
+/** `{ iso: 'YYYY-MM-DD', time: 'HH:mm' }` of an instant in an IANA zone; null when the zone is not valid here. */
+function zonedParts(ms: number, timeZone: string): { iso: string; time: string } | null {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).formatToParts(new Date(ms));
+    const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+    return { iso: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}` };
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Device-local "09:42" for today, "2026-10-19 09:42" (tenant calendar) for any other day — the
- * "updated / saved at" text. Time display must not be formatted inline in a screen.
+ * "09:42" for today, "2026-10-19 09:42" (tenant calendar) for any other day — the "updated / saved at" text.
+ * Pass the school's `timeZone` (tenant settings) so every phone shows the same time; without it (settings not loaded), the phone's zone. With it, both the time and "is it today" use that zone, falling
+ * back to the phone on an invalid zone. Time display must not be formatted inline in a screen.
  */
-export function formatTimestamp(ms: number, calendar: CalendarPreference): string {
+export function formatTimestamp(ms: number, calendar: CalendarPreference, timeZone?: string | null): string {
+  const zoned = timeZone ? zonedParts(ms, timeZone) : null;
+  if (zoned) {
+    const today = zonedParts(Date.now(), timeZone!)!.iso;
+    return zoned.iso === today ? zoned.time : `${formatDate(zoned.iso, calendar)} ${zoned.time}`;
+  }
   const moment = new Date(ms);
   const time = `${String(moment.getHours()).padStart(2, '0')}:${String(moment.getMinutes()).padStart(2, '0')}`;
   const iso = toIsoDate(moment);

@@ -28,9 +28,9 @@ export async function logout(
   endSession(notice ?? null);
   await queryClient.cancelQueries();
 
-  // This phone stops getting the person's pushes; it needs the access token, so it goes before the revoke and the wipe
-  // (at most 3 s). A dead session cannot ask: the token stays until the next person signs in here and takes it over.
-  if (remote) await unregisterPush();
+  // This phone stops getting the person's pushes, before the revoke and the wipe (at most 3 s). A dead session releases the
+  // token by itself (`POST /portal/devices/release`).
+  await unregisterPush(remote);
   if (refreshToken) void logoutRequest(refreshToken).catch(() => undefined);
 
   // Every step runs even if another fails.

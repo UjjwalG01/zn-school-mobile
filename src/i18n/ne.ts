@@ -6,7 +6,7 @@ export const ne: Record<MessageKey, string> = {
   'common.hide': 'लुकाउनुहोस्',
   'common.back': 'फर्कनुहोस्',
 
-  'auth.brand': 'Orbis Education',
+  'auth.brand': 'Shaurya',
   'auth.identifier.label': 'फोन वा इमेल',
   'auth.password.label': 'पासवर्ड',
   'auth.submit': 'साइन इन गर्नुहोस्',
@@ -15,7 +15,7 @@ export const ne: Record<MessageKey, string> = {
   'auth.error.identifierRequired': 'फोन वा इमेल प्रविष्ट गर्नुहोस्।',
   'auth.error.invalidEmail': 'मान्य इमेल ठेगाना प्रविष्ट गर्नुहोस्।',
   'auth.error.passwordRequired': 'पासवर्ड प्रविष्ट गर्नुहोस्।',
-  'auth.error.invalidCredentials': 'इमेल वा पासवर्ड मिलेन। कृपया फेरि प्रयास गर्नुहोस्।',
+  'auth.error.invalidCredentials': 'फोन, इमेल वा पासवर्ड मिलेन। कृपया फेरि प्रयास गर्नुहोस्।',
   'auth.error.tooManyAttempts': 'धेरै पटक प्रयास गरियो। केही मिनेट पर्खेर फेरि प्रयास गर्नुहोस्।',
   'auth.error.offline': 'सर्भरमा पुग्न सकिएन। इन्टरनेट जाँच गरेर फेरि प्रयास गर्नुहोस्।',
   'auth.error.validation': 'विवरण जाँच गरेर फेरि प्रयास गर्नुहोस्।',
@@ -75,15 +75,15 @@ export const ne: Record<MessageKey, string> = {
 
   'useWeb.title': 'वेब एप प्रयोग गर्नुहोस्',
   'useWeb.body':
-    'यस विद्यालयमा तपाईंको भूमिका मोबाइल एपमा उपलब्ध छैन। कृपया ZN School को वेब एप प्रयोग गर्नुहोस्, वा विद्यालयलाई शिक्षक भूमिका दिन अनुरोध गर्नुहोस्।',
+    'यस विद्यालयमा तपाईंको भूमिका मोबाइल एपमा उपलब्ध छैन। कृपया वेब एप प्रयोग गर्नुहोस्, वा विद्यालयलाई शिक्षक भूमिका दिन अनुरोध गर्नुहोस्।',
 
   'unavailable.title': 'विद्यालय उपलब्ध छैन',
   'unavailable.license':
-    'यस विद्यालयको ZN School सेवा अहिले उपलब्ध छैन। कृपया आफ्नो विद्यालयलाई सम्पर्क गर्नुहोस्।',
+    'यस विद्यालयको Shaurya सेवा अहिले उपलब्ध छैन। कृपया आफ्नो विद्यालयलाई सम्पर्क गर्नुहोस्।',
   'unavailable.suspended':
     'यस विद्यालयको पहुँच निलम्बित वा अभिलेखित छ। कृपया आफ्नो विद्यालयलाई सम्पर्क गर्नुहोस्।',
   'unavailable.reason.none':
-    'यस विद्यालयको ZN School इजाजतपत्र (लाइसेन्स) अहिलेसम्म जारी भएको छैन। कृपया आफ्नो विद्यालय प्रशासकलाई ZN School सँग सम्पर्क गर्न भन्नुहोस्।',
+    'यस विद्यालयको Shaurya इजाजतपत्र (लाइसेन्स) अहिलेसम्म जारी भएको छैन। कृपया आफ्नो विद्यालय प्रशासकलाई Shaurya सँग सम्पर्क गर्न भन्नुहोस्।',
   'unavailable.reason.suspended':
     'यस विद्यालयको इजाजतपत्र निलम्बित छ। कृपया आफ्नो विद्यालयलाई सम्पर्क गर्नुहोस्।',
   'unavailable.reason.expired':
@@ -98,7 +98,7 @@ export const ne: Record<MessageKey, string> = {
   'driver.trips.title': 'यात्राहरू',
   'driver.ineligible': 'तपाईं आज सवारी चलाउन सक्नुहुन्न: {reason}',
   'driver.tracking.notificationTitle': 'बसको स्थान पठाइँदै छ',
-  'driver.tracking.notificationBody': 'ZN School ले बसको स्थान पठाउँदै छ। कहिले अन्त्य हुन्छ हेर्न एप खोल्नुहोस्।',
+  'driver.tracking.notificationBody': 'Shaurya ले बसको स्थान पठाउँदै छ। कहिले अन्त्य हुन्छ हेर्न एप खोल्नुहोस्।',
   'driver.trips.empty': 'आज तपाईंको कुनै यात्रा छैन।',
   'driver.trips.earlier': '{date} देखि',
   'driver.status.scheduled': 'तालिकामा',
@@ -145,6 +145,9 @@ export const ne: Record<MessageKey, string> = {
   'driver.problem.precise-off': 'सटीक स्थान बन्द छ। यो एपका लागि सेटिङमा खोल्नुहोस्।',
   'driver.problem.services-off': 'यो फोनमा स्थान बन्द छ। खोल्नुहोस्।',
   'driver.problem.failed': 'स्थान पढ्न सकिएन। "फेरि प्रयास गर्नुहोस्" थिच्नुहोस्; यस्तै रहे एप बन्द गरेर फेरि खोल्नुहोस्।',
+  'driver.error.conflict': 'सर्भरमा यो परिवर्तन भएको छ। तल तानेर ताजा गर्नुहोस्, अनि फेरि प्रयास गर्नुहोस्।',
+  'driver.error.forbidden': 'तपाईं यो गर्न सक्नुहुन्न। विद्यालयको कार्यालयमा सोध्नुहोस्।',
+  'driver.error.failed': 'सेभ गर्न सकिएन। फेरि प्रयास गर्नुहोस्।',
   'driver.tracking.turnOn': 'स्थान खोल्नुहोस्',
   'driver.problem.services-off-ios':
     'यो iPhone मा Location Services बन्द छ। सेटिङ खोल्नुहोस् थिच्नुहोस्, सेटिङको पहिलो पृष्ठमा फर्कनुहोस्, अनि Privacy & Security → Location Services मा गएर खोल्नुहोस्।',
@@ -251,6 +254,30 @@ export const ne: Record<MessageKey, string> = {
 
   'common.previousDay': 'अघिल्लो दिन',
   'common.nextDay': 'अर्को दिन',
+  'month.ad.0': 'जनवरी',
+  'month.ad.1': 'फेब्रुअरी',
+  'month.ad.2': 'मार्च',
+  'month.ad.3': 'अप्रिल',
+  'month.ad.4': 'मे',
+  'month.ad.5': 'जुन',
+  'month.ad.6': 'जुलाई',
+  'month.ad.7': 'अगस्ट',
+  'month.ad.8': 'सेप्टेम्बर',
+  'month.ad.9': 'अक्टोबर',
+  'month.ad.10': 'नोभेम्बर',
+  'month.ad.11': 'डिसेम्बर',
+  'month.bs.0': 'बैशाख',
+  'month.bs.1': 'जेठ',
+  'month.bs.2': 'असार',
+  'month.bs.3': 'साउन',
+  'month.bs.4': 'भदौ',
+  'month.bs.5': 'असोज',
+  'month.bs.6': 'कात्तिक',
+  'month.bs.7': 'मंसिर',
+  'month.bs.8': 'पुस',
+  'month.bs.9': 'माघ',
+  'month.bs.10': 'फागुन',
+  'month.bs.11': 'चैत',
 
   'attendance.title': 'हाजिरी',
   'attendance.openClass': '{name} को हाजिरी खोल्नुहोस्',

@@ -13,14 +13,15 @@ import { typeLabelKey } from '../notifications/notificationsModel';
 import { useMarkNotificationRead, useNotifications } from '../notifications/queries';
 import { t } from '../../i18n';
 import { formatTimestamp } from '../../lib/date';
-import { useTenantSettings } from '../queries';
+import { useCalendar, useTenantSettings } from '../queries';
 import { useGuardianChild } from './GuardianChildContext';
 import { guardianDestination } from './inboxModel';
 import { GUARDIAN_NOTICES_HREF, guardianCalendarHref } from './routes';
 import { useTheme } from '../../theme/useTheme';
 
 function InboxRow({ row, onOpen }: { row: AppNotification; onOpen: (row: AppNotification) => void }) {
-  const calendar = useTenantSettings().data?.calendarPreference ?? 'gregorian';
+  const calendar = useCalendar();
+  const zone = useTenantSettings().data?.timezone;
   const { spacing } = useTheme();
   const unread = row.readAt === null;
   return (
@@ -32,7 +33,7 @@ function InboxRow({ row, onOpen }: { row: AppNotification; onOpen: (row: AppNoti
         {unread ? <StatusBadge label={t('notifications.unread')} tone="warning" /> : null}
       </View>
       <Text variant={unread ? 'title' : 'body'}>{row.title}</Text>
-      <Text tone="muted">{formatTimestamp(Date.parse(row.createdAt), calendar)}</Text>
+      <Text tone="muted">{formatTimestamp(Date.parse(row.createdAt), calendar, zone)}</Text>
     </Card>
   );
 }

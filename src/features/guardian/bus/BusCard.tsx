@@ -11,7 +11,7 @@ import { t } from '../../../i18n';
 import { formatTimestamp } from '../../../lib/date';
 import { useTheme } from '../../../theme/useTheme';
 import { routeTitle, TRIP_STATUS } from '../../transport/tripLabels';
-import { useCalendar } from '../../queries';
+import { useCalendar, useTenantSettings } from '../../queries';
 import type { FeatureAccess } from '../../visibility';
 import { isFeatureVisible } from '../../visibility';
 import { useVisibilityContext } from '../../useVisibleFeatures';
@@ -29,12 +29,13 @@ export function BusCard({ studentId }: { studentId: string }) {
   const router = useRouter();
   const { spacing } = useTheme();
   const calendar = useCalendar();
+  const schoolZone = useTenantSettings().data?.timezone;
   const ctx = useVisibilityContext('guardian');
   const visible = ctx !== null && isFeatureVisible(GUARDIAN_TRANSPORT_ACCESS, ctx);
   const bus = useChildBus(studentId, visible).data;
   if (!visible || !bus || (!bus.assignment && bus.trips.length === 0)) return null;
   const { assignment } = bus;
-  const at = (iso: string) => formatTimestamp(Date.parse(iso), calendar);
+  const at = (iso: string) => formatTimestamp(Date.parse(iso), calendar, schoolZone);
 
   return (
     <Card chevron={false}>

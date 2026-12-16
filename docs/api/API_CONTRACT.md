@@ -150,7 +150,7 @@ the save takes numbers.
 Who is told what is the backend's (ENDPOINTS.md §7f): `SchoolEventPublished` (on **create** of an event whose type has `notify`; an edit
 tells nobody), `NoticePublished`, `LeaveSubmitted` / `LeaveDecided`, and the guardian-only `StudentMarkedAbsent` / `ResultsPublished`.
 **Holiday changes** now raise `HolidayChanged` (request B19): **Backend built 2026-10-29 (ADR-0078 D6, D7; migration 0249 is on the test and development databases, and the development API image was rebuilt on 2026-10-29, so the dev API serves it)**. A holiday that is created or made active again, one whose end date or type changes, and one that is deactivated each add a `holiday_changed` row (`referenceId` is the holiday) for the staff types and guardians the holiday applies to, titled "Holiday: Dashain, 2026-10-12 to 2026-10-18", "Holiday changed: …" or "Holiday cancelled: …"; a rename or a description edit tells nobody, and the description is never sent. **`referenceDate`** (request B20) is the event's first day on a `school_event` row and the holiday's first day on a `holiday_changed` row, and null on every other type. Until the development API image is rebuilt the field is absent and no holiday row exists there. A tap opens the Academic Calendar for `school_event` and `notice_published` when the calendar is visible to this teacher; the app does not read `referenceDate` yet, so no day is selected; every other type, `holiday_changed` included, is only marked read. An unknown `type` is tolerated (`typeLabelKey` falls back to "Notification", the row has no destination, and `notificationsModel.test.ts` covers it). Since Transport Phase 6b (2026-12-03) the app registers its Expo push token with `POST /portal/devices` after sign-in and removes it on
-sign-out; Expo Go skips this (remote push needs the EAS development build).
+sign-out (`DELETE` while the session is alive, `POST /portal/devices/release` when it is already dead; fix A, 2026-12-03); Expo Go skips this (remote push needs the EAS development build).
 
 **Dashboard "My Attendance This Month"** reads `GET /attendance/staff/self` (no `month`: the school's current month) once, with the
 same cache entry as My Attendance. It counts the caller's own records by status; nothing is computed beyond counts. 404 (no staff
@@ -191,7 +191,9 @@ Permission `transport.trip.operate`, licence `transport`. The server takes the d
 
 ---
 
-# 3. Proposed endpoints (do not call until Implemented)
+# 3. Proposed endpoints, and ones built since
+
+A row marked **built** is implemented in the backend and may be called. Every other row is still proposed: do not call it.
 
 | Method & path                                                                                                            | Item   | Work package |
 | ------------------------------------------------------------------------------------------------------------------------ | ------ | ------------ |
@@ -209,9 +211,11 @@ Permission `transport.trip.operate`, licence `transport`. The server takes the d
 | `GET /portal/notifications?page&pageSize&unreadOnly` — **built (backend P6); the inbox and bell use it since 2026-10-23, see §2**: the caller's own inbox, `{ rows: [{ id, type, referenceId, referenceDate, title, readAt, createdAt }], total, unread, page, pageSize }`. `type` says what `referenceId` is: `student_absent` → the student, `results_published` → the exam, `notice_published` → the notice, `school_event` → the event, `holiday_changed` → the holiday (backend built 2026-10-29, not yet served by the dev API; `referenceDate` is the event's or holiday's first day, else null). Membership only, for staff and guardians alike | B10 | WP-7 |
 | `POST /portal/notifications/:id/read` — **built (backend P6); used since 2026-10-23, see §2**: idempotent, own rows only (another person's id is a 404) | B10 | WP-7 |
 | `GET /portal/notices?page&pageSize` — **built (backend P6)**: published notices for the caller's audience and class scope; a guardian needs `portal.notices.read` (else 403) | B10 | WP-7 |
-| `POST /portal/devices { token, platform }` and `DELETE /portal/devices { token }` — **built (backend P6), used by the app since Transport Phase 6b**: register or remove the Expo push token of the signed-in person (no `tenantId`; a token moves to whoever registers it last, so call `DELETE` on logout). A push carries only a generic title and `data { type, referenceId, notificationId, tenantId }` (`tenantId` added 2026-12-03, Transport Phase 6b): open the screen from `data`; never show names, marks or amounts on the lock screen | B10 | WP-7 |
+| `POST /portal/devices { token, platform }` and `DELETE /portal/devices { token }` — **built (backend P6), used by the app since Transport Phase 6b**: register or remove the Expo push token of the signed-in person (no `tenantId`; a token moves to whoever registers it last, so call `DELETE` on logout). `POST /portal/devices/release { token }` — **built 2026-12-03 (Transport Phase 6 fix A), uncommitted**: 204, no sign-in, removes the token whoever owns it; 30 calls a minute per IP, then 429 `RATE_LIMITED`. The app uses it only when signing out with a dead session, with the token kept in AsyncStorage `push.token`. A push carries only a generic title and `data { type, referenceId, notificationId, tenantId }` (`tenantId` added 2026-12-03, Transport Phase 6b): open the screen from `data`; never show names, marks or amounts on the lock screen | B10 | WP-7 |
 | `GET /portal/guardian/transport/students/:studentId` (assignment and today's trips) and `…/live` (running trip, `tracking`, bus `position`) — **built (backend Transport 6a), used since Transport Phase 6c**: the bus card on the child's profile and the bus map screen, which polls `/live` every 10 s only while it is focused and the app is in the foreground; the live answer is never persisted. Needs `portal.transport.read` and the `transport` licence; another child is 403 | — | Transport 6c |
-| `GET /portal/guardian/invoices/:id/pdf`, `/payments/:id/receipt`, `/results/:id/marksheet`, `/exam-sessions/:id/routine` | B7     | later (not built) |
+| `GET /portal/guardian/results/:id/marksheet` — **built, used by the result detail's marksheet download** (backend ENDPOINTS.md, guardian portal) | B7 | — |
+| `GET /portal/guardian/exam-sessions/:id/routine` | B7 | later (not built) |
+| ~~`GET /portal/guardian/invoices/:id/pdf`~~, ~~`/payments/:id/receipt`~~ — **removed**: guardians may not open invoices or receipts (backend ADR-0081 D1, amended 2026-10-31) | B7 | none |
 
 `POST /attendance/records/bulk` left this table on 2026-10-16: it is implemented (see §2).
 

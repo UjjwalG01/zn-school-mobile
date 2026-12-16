@@ -26,13 +26,13 @@ Status vocabulary: Planned · Proposed (needs ADR) · Designed · In Progress ·
 | Phase | What                                 | Status                                                                   | Gate (must be Implemented first)                                     |
 | ----- | ------------------------------------ | ------------------------------------------------------------------------ | -------------------------------------------------------------------- |
 | M0    | Backend prerequisites (backend repo) | **Built** except B9 (`READ_DB`, not built) — reconciled 2026-10-22, see §2 | —                                                                    |
-| M1    | App foundation                       | In progress — scaffolding, email login, session and school context built; activation and phone login not built in the app | B1, B2, B3 (built in the backend; the app side is open)              |
+| M1    | App foundation                       | In progress — login by phone or email, activation (typed code), session and school context built; open: biometric unlock, change password, device verification | B1, B2, B3 (built in the backend; the app side is open)              |
 | M2    | Teacher core                         | In progress — shell, Home, My classes, Attendance, My Attendance, Marks entry and Student details are built and unit-tested (2026-10-21/22); none has run on a phone | M1, B5, B6, B7 teacher (built in the backend) |
-| M3    | Guardian core                        | Planned — detailed plan `docs/project/GUARDIAN_V1_PLAN.md` (Draft); build waits for the Teacher phone run | M1, B4, B7 guardian, B8 (built in the backend; guardian routes Reproduced 2026-10-22) |
-| M4    | Notices and push                     | Planned — the teacher side moved into M2 by the owner (2026-10-22); push needs an Expo project and a development build | Backend Communication module (ADR-0069, **built**, migration 0231), B10 |
+| M3    | Guardian core                        | Built, not verified — guardian screens built and unit-tested (`9f32e1f`); the guardian phone run is open | M1, B4, B7 guardian, B8 (built in the backend; guardian routes Reproduced 2026-10-22) |
+| M4    | Notices and push                     | In progress — teacher and guardian inbox/notices built; push registration built 2026-12-03 (Transport 6b), not run on a phone | Backend Communication module (ADR-0069, **built**, migration 0231), B10 |
 | M5    | Extended teacher features            | Future, not scheduled                                                    | One backend ADR per feature                                          |
 | M6    | Offline writes                       | Future                                                                   | Backend roadmap Phase 10 (offline architecture)                      |
-| MT    | Bus driver app (Transport Phase 5)   | In progress — `docs/project/TRANSPORT_DRIVER_PLAN.md`; Android first; step 5.1 (shell) built 2026-11-25, GPS and trip screens not built | Backend ADR-0099, ADR-0100 (Transport Phases 1 to 4 built) |
+| MT    | Bus driver app (Transport Phase 5)   | In progress — `docs/project/TRANSPORT_DRIVER_PLAN.md`; Android first; shell, GPS queue and trip/working-hours screens built (5.1–5.4), guardian bus view and push (6b/6c) built; not run on a phone | Backend ADR-0099, ADR-0100 (Transport Phases 1 to 4 built) |
 
 Until M6 the app is **online-for-writes, cached-for-reads**.
 
@@ -41,7 +41,7 @@ Until M6 the app is **online-for-writes, cached-for-reads**.
 ## 2. M0 — Backend prerequisites (backend repo, not mobile code)
 
 Each item ships after its ADR is approved (backend `CLAUDE.md` §3–4). ADR numbers are assigned at
-proposal time; the last accepted backend ADR is 0063, so new ones start at 0064.
+proposal time; take the next free number from the backend `docs/adr/README.md` (files run to 0106 as of 2026-12-03).
 
 **Reconciled 2026-10-22.** The "Verified state (2026-10-16)" column of the table below is the record of that date and is out
 of date. Against the backend repo (`docs/api/ENDPOINTS.md`, read-only) and live checks over HTTP on a test API
@@ -122,7 +122,7 @@ Depends on: M1, B5, B6, B7 (teacher). Registered features: `teacher.home`, `teac
 - [ ] Teacher shell: five registry-driven tabs (Dashboard, Attendance, Academic, More, Profile), Profile always visible, school switch remounts the tabs; plus the audit of new-teacher school access. Plan and acceptance table: `docs/project/TEACHER_APP_PLAN.md`. Built and unit-tested 2026-10-21; left unchecked until the device run.
 - [ ] Exams open for marks entry; per-subject marks entry and validation; concurrency conflicts refetch and ask to re-apply. Built and unit-tested 2026-10-22 (`docs/project/MARKS_PLAN.md`); the server contract was Reproduced over HTTP with two teacher accounts; left unchecked until the phone run.
 - [ ] Student details for a teacher (opened from an Attendance roster row; not kept on the phone). Built and unit-tested 2026-10-22 (`docs/project/STUDENT_INFO_PLAN.md`); left unchecked until the phone run. The guardian profile belongs to M3.
-- [ ] Notices and the in-app inbox for a teacher (owner decision 2026-10-22, moved forward from M4): read through `GET /portal/notices` and `GET /portal/notifications`, which are membership-only and shared with guardians. Not started; needs its own plan.
+- [ ] Notices and the in-app inbox for a teacher (owner decision 2026-10-22, moved forward from M4): read through `GET /portal/notices` and `GET /portal/notifications`, which are membership-only and shared with guardians. Built (see project-status).
 - [ ] Exam routine PDF — after v1 (owner decision 2026-10-18).
 - [ ] Tests: unauthorized class access, duplicate submission, `ok:false` batch refusal, holiday/non-school day.
 

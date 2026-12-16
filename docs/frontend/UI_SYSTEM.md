@@ -90,11 +90,11 @@ its own component) or for card lists (notifications, notices, assignments). **At
 Teacher and guardian screens compose these; no per-feature copies.
 
 Built so far: `Screen` (pull-to-refresh only when `onRefresh` is passed), `Card` (button with a trailing chevron only
-when `onPress` is passed), `StatusBadge` (generic tones `success | warning | danger | neutral`, the label
+when `onPress` is passed; `expanded` for a card that opens in place, announced to screen readers), `StatusBadge` (generic tones `success | warning | danger | neutral`, the label
 is always shown; the web status-to-colour mapping above is not built yet), `Banner`, `QueryState`,
 `AccountActions` ("Switch school" when more than one school, "Sign out"; used by Home and the
 guardian placeholder until an account screen exists), and `ListScreen` (safe area + a virtualized
-`SectionList`; **built without FlashList**, which would be a new dependency, and without the
+`SectionList`; insets itself above the keyboard on iOS and closes the keyboard on drag; **built without FlashList**, which would be a new dependency, and without the
 pagination part, which arrives with the first paginated list), `Toast` (a store, `showToast(message, tone)`
 in `src/lib/toast.ts`, plus `ToastHost` mounted once in the root layout; one toast at a time, shown at the
 top so it never covers a bottom action, announced to screen readers), and `OfflineBanner` (the "Showing
@@ -137,7 +137,9 @@ Same rules as the backend repo's `docs/frontend/date-system.md`:
   date-bearing screen and blocks it until `GET /settings/tenant` has loaded (full-screen spinner; on a first-load failure a
   message with Try again; nothing when the session layer handles the error). Cached settings pass straight through. Under
   it, `useCalendar()` (`src/features/queries.ts`) returns the calendar and throws outside the gate. No screen is wrapped
-  yet (Phase 2); no `?? 'gregorian'` fallback is allowed in a screen that is.
+  yet (Phase 2); no `?? 'gregorian'` fallback is allowed in a screen that is. Since 2026-12-03 the driver screens,
+  the teacher inbox and the whole guardian shell are wrapped; `needsToday={false}` (the guardian shell, the teacher inbox)
+  waits for the calendar only, so an offline cold start still opens on cached data.
 
 ---
 

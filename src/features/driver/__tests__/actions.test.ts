@@ -258,11 +258,29 @@ describe('continueHere', () => {
 describe('failures', () => {
   it('shows the API message as an error toast and returns false', async () => {
     answerAlerts(true);
-    jest.mocked(api.startTrip).mockRejectedValueOnce(new ApiError(409, 'Another trip is running', 'TRIP_RUNNING'));
+    jest.mocked(api.startTrip).mockRejectedValueOnce(new ApiError(400, 'Another trip is running', 'TRIP_RUNNING'));
 
     await expect(beginTrip(client, 't1', TRIP, GPS)).resolves.toBe(false);
 
     expect(showToast).toHaveBeenCalledWith('Another trip is running', 'error');
+  });
+
+  it('shows the conflict text for a 409', async () => {
+    answerAlerts(true);
+    jest.mocked(api.startTrip).mockRejectedValueOnce(new ApiError(409, 'Another trip is running', 'TRIP_RUNNING'));
+
+    await expect(beginTrip(client, 't1', TRIP, GPS)).resolves.toBe(false);
+
+    expect(showToast).toHaveBeenCalledWith('This changed on the server. Pull down to refresh, then try again.', 'error');
+  });
+
+  it('shows the generic failure text for a 500, not the server message', async () => {
+    answerAlerts(true);
+    jest.mocked(api.startTrip).mockRejectedValueOnce(new ApiError(500, 'boom'));
+
+    await expect(beginTrip(client, 't1', TRIP, GPS)).resolves.toBe(false);
+
+    expect(showToast).toHaveBeenCalledWith('Could not save. Try again.', 'error');
   });
 
   it('shows the offline text for a failure that is not an API error', async () => {

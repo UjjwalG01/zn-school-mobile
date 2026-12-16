@@ -11,14 +11,15 @@ import { queryView } from './QueryState';
 /**
  * Blocks a date-bearing screen until the tenant's calendar and the school's today are known: neither is ever assumed (no phone
  * date). Cached settings (kept on disk) pass straight through; today is asked once per app start, then kept fresh in memory.
- * Children read them with `useCalendar()` and `useSchoolToday()`.
+ * Children read them with `useCalendar()` and `useSchoolToday()`. `needsToday={false}` waits for the calendar only (a whole shell
+ * whose screens never read the school's today: an offline cold start still opens on cached data).
  */
-export function DateConfigGate({ children }: { children: ReactNode }) {
+export function DateConfigGate({ children, needsToday = true }: { children: ReactNode; needsToday?: boolean }) {
   const settings = useTenantSettings();
   const today = useSchoolTodayQuery();
   const { colors } = useTheme();
   // The first query that is not ready decides what shows.
-  const pending = queryView(settings) !== 'content' ? settings : today;
+  const pending = queryView(settings) !== 'content' || !needsToday ? settings : today;
   const view = queryView(pending);
 
   if (view === 'content') return <>{children}</>;

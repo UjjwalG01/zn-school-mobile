@@ -107,6 +107,8 @@ export default function RosterScreen() {
   const rows = roster.data?.rows ?? NO_ROWS;
   const changed = changedCount(rows, draft);
   useUnsavedGuard(changed > 0, t('attendance.discardBody'));
+  // Once something is marked, the derived "today" is pinned: a later fresh answer must not move an unsaved draft to another day.
+  if (picked === null && changed > 0) setDate(date);
 
   const options = useMemo(() => (settings.data ? statusOptions(settings.data) : []), [settings.data]);
   const conflicts = useMemo(() => new Set(conflictIds(rows, draft)), [rows, draft]);

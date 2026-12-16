@@ -14,7 +14,7 @@ import { Text } from '../../components/Text';
 import { t } from '../../i18n';
 import { formatDayMonth, formatMonth, shiftMonth } from '../../lib/date';
 import { useTheme } from '../../theme/useTheme';
-import { useSchoolTodayQuery, useTenantSettings } from '../queries';
+import { useSchoolTodayQuery, useCalendar } from '../queries';
 import { monthRange } from './childModel';
 import { byStartDate, monthFor } from './guardianCalendarModel';
 import { useGuardianCalendar } from './queries';
@@ -35,7 +35,7 @@ export default function GuardianCalendarScreen() {
 
 function MonthList({ first }: { first: string }) {
   const { colors, spacing } = useTheme();
-  const calendar = useTenantSettings().data?.calendarPreference ?? 'gregorian';
+  const calendar = useCalendar();
   const [month, setMonth] = useState(first);
   const { from, to } = monthRange(month);
   const query = useGuardianCalendar(from, to);

@@ -23,7 +23,7 @@ import { gutter, iconSize, withAlpha } from '../../theme/tokens';
 import { useTheme } from '../../theme/useTheme';
 import { itemsOn, layoutMonth, type MonthRef, monthOf, shiftMonthRef } from '../calendar/calendarModel';
 import { MonthGrid } from '../calendar/MonthGrid';
-import { useSchoolTodayQuery, useTenantSettings } from '../queries';
+import { useSchoolTodayQuery, useCalendar, useTenantSettings } from '../queries';
 import { useGuardianChild } from './GuardianChildContext';
 import { GUARDIAN_NOTICES_HREF, guardianCalendarHref, guardianStudentHref } from './routes';
 import { useGuardianAdvance, useGuardianCalendar, useGuardianNotices } from './queries';
@@ -112,7 +112,7 @@ function CalendarBlock() {
 function CalendarMonth({ today }: { today: string }) {
   const router = useRouter();
   const { spacing } = useTheme();
-  const calendar = useTenantSettings().data?.calendarPreference ?? 'gregorian';
+  const calendar = useCalendar();
   // Derived until the guardian moves: a fresher today (after a cold start) moves the month and the day with it.
   const [pickedRef, setRef] = useState<MonthRef | null>(null);
   const [picked, setSelected] = useState<string | null>(null);

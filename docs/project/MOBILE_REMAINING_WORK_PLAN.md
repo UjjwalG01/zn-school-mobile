@@ -6,8 +6,7 @@ access: Read
 
 # Mobile: finish Transport 5.4–5.6, then B22, then the remaining work
 
-Once approved, the first action copies this plan into the mobile repo as
-`zn-school-mobile/docs/project/MOBILE_REMAINING_WORK_PLAN.md`. That file is not protected, and it is the plan's lasting home. It gets updated after every step so another session can pick up the work.
+This file is the plan's lasting home (not protected). It gets updated after every step so another session can pick up the work.
 
 ## Context
 
@@ -68,11 +67,11 @@ E3. **Docs.** `date-calendar-config-audit-plan.md` §8 marks Phase 3 built and �
 | F3 | Date Phases 2, 4, 5 and 6 (gate on the remaining screens, BS month stepper, Nepali digits, hardening); checks C-D1 to C-D3 as live calls on 3411 | V-DEV device run |
 | F4 | BT4 (`staleWeakSeconds`) and BT5 (driver notified on re-open), backend | optional; owner go |
 | F5 | Transport Phase 6: push registration (`expo-notifications`, `POST /portal/devices`) and the guardian live bus, which must check `last_captured_at >= trip.actual_start` | **P3-1 trip direction (migration + ADR change)** |
-| F6 | Biometric unlock (`expo-local-authentication`, already installed) and change password | owner go |
+| F6 | Biometric unlock (`expo-local-authentication`, uninstalled 2026-12-03 until this is built) and change password | owner go |
 | F7 | Release readiness P4.1–P4.6: staging and production builds, which migrations each environment has | **crash provider, minimum OS, signing** |
 | F8 | Owner's manual items: Nepali native review, itemised teacher phone results, month stepper lower limit, plain-403 cache-wipe check, guardian run G7 | owner |
 
-## Bugs and risks to report (CLAUDE.md item 9)
+## Bugs and risks to report (backend `CLAUDE.md` item 9)
 
 1. **5.4-B1** clock-warning flicker (Phase A2). Static.
 2. **5.4-B2** the tracking block can be bypassed from the context screens, which wipes unsent points without a confirm (Phase A2). Static.
@@ -105,7 +104,7 @@ E3. **Docs.** `date-calendar-config-audit-plan.md` §8 marks Phase 3 built and �
 | B EAS build | Queued 2026-12-02 on the `ar-admin` account (`builds/b7aadb1e-…`); EAS created a **new Android keystore**, so uninstall the old dev build before installing |
 | C 5.5 contract | Passed over HTTP 2026-12-02, `TRANSPORT_DRIVER_PLAN.md` §13 |
 | D 5.6 run sheet | Written: `implementation-plan/driver-phone-run-sheet.md`; not run |
-| E1 B22 backend | `GET /settings/tenant/today` + ENDPOINTS §4 row; settings e2e 9/9 on `zn_school_test`, mutation caught; uncommitted. Committed `9031c60`. On 3411 since 2026-12-02 (image `mobile-test-20261202` from a clean worktree of `9031c60`; DB migrated 292 to 304 after a backup); teacher and driver live calls 200; guardian call open (owner's login) |
+| E1 B22 backend | `GET /settings/tenant/today` + ENDPOINTS §4 row; settings e2e 9/9 on `zn_school_test`, mutation caught; committed `9031c60`. On 3411 since 2026-12-02 (image `mobile-test-20261202` from a clean worktree of `9031c60`; DB migrated 292 to 304 after a backup); teacher and driver live calls 200; guardian call open (owner's login) |
 | F1 stale docs | Done 2026-12-02: `project-status.md` (login, guardian screens, phase rows), `GUARDIAN_V1_PLAN.md` status, `API_CONTRACT.md` driver line. `roadmap.md` (protected) diff waits for the owner |
 | F2a optional subjects | Done 2026-12-02: `isOptional`/`includeInResults` typed; Submit does not need every student for an optional subject; two info notes (en, ne). Flags seen live on 3411 (no optional subject in the test data). 7 tests added (Haiku); 4 of 4 mutations caught; full suite 125 / 1146, typecheck clean, lint 0 errors. Uncommitted |
 | A5 design pass | Critique 2026-12-02 (detector clean, about 26/40); owner accepted fixes 1-4, built 2026-12-03 (`TRANSPORT_DRIVER_PLAN.md` §12.1); not on a phone |

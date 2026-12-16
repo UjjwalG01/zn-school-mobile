@@ -25,9 +25,11 @@ export function savedDataTimestamp(queries: readonly SavedDataSource[]): number 
 
 function SavedDataLine({ asOf }: { asOf: number }) {
   // The tenant's calendar decides how the date is written; none is assumed, so wait for the setting.
-  const calendar = useTenantSettings().data?.calendarPreference;
+  const settings = useTenantSettings().data;
+  const calendar = settings?.calendarPreference;
+  const zone = settings?.timezone;
   if (!calendar) return null;
-  return <Banner tone="info">{t('common.savedData', { when: formatTimestamp(asOf, calendar) })}</Banner>;
+  return <Banner tone="info">{t('common.savedData', { when: formatTimestamp(asOf, calendar, zone) })}</Banner>;
 }
 
 /**

@@ -14,7 +14,7 @@ import {
   openWorkingHours,
   startTrip,
 } from '../../api/driver';
-import { ApiError } from '../../api/errors';
+import { ApiError, errorAction } from '../../api/errors';
 import { driverMeKey } from '../../auth/queries';
 import { t } from '../../i18n';
 import { showToast } from '../../lib/toast';
@@ -54,12 +54,30 @@ async function askPermissions(): Promise<void> {
   }
 }
 
+/** A failed start/end as words in the app's language. Only a 400 keeps the server's own words: it names the rule (too early, no vehicle). */
+export function sendErrorText(error: unknown): string {
+  if (!(error instanceof ApiError)) return t('common.offline');
+  switch (errorAction(error)) {
+    case 'offline':
+      return t('common.offline');
+    case 'validation':
+      return error.message;
+    case 'conflict':
+      return t('driver.error.conflict');
+    case 'forbidden':
+    case 'feature-denied':
+      return t('driver.error.forbidden');
+    default:
+      return t('driver.error.failed');
+  }
+}
+
 async function send(queryClient: QueryClient, tenantId: string, job: () => Promise<unknown>): Promise<boolean> {
   try {
     await job();
     return true;
   } catch (error) {
-    showToast(error instanceof ApiError ? error.message : t('common.offline'), 'error');
+    showToast(sendErrorText(error), 'error');
     return false;
   } finally {
     void queryClient.invalidateQueries({ queryKey: driverMeKey(tenantId) });

@@ -34,7 +34,7 @@ profile and is optional on a login. What a teacher may touch is defined by **tea
 | Assignment                            | Grants (backend-enforced)                      |
 | ------------------------------------- | ---------------------------------------------- |
 | Class teacher of class/section        | mark attendance for that class/section (built) |
-| Subject teacher of a subject offering | enter marks for that subject (WP-2, not built) |
+| Subject teacher of a subject offering | enter marks for that subject (WP-2, built) |
 
 Admins with `attendance.mark_any` / `exam_result.save_any` are not limited by assignments; the app
 treats them as teachers of everything they can see. `attendance.mark_any` exists; `exam_result.save_any`

@@ -5,9 +5,9 @@ import { useEffect, useRef } from 'react';
 
 import { useMySchools } from '../../auth/queries';
 import { chooseSchool } from '../../auth/schoolActions';
-import { useSession } from '../../auth/session';
+import { setShells, useSession } from '../../auth/session';
 import { registerPush } from './push';
-import { type PushData, pushHref, readPushData } from './pushModel';
+import { type PushData, pushHref, pushShell, readPushData } from './pushModel';
 
 /**
  * Registers the phone for push on every signed-in start, and opens the screen a tapped push points at (G6-4). A push of
@@ -55,6 +55,11 @@ export function PushHandler() {
       }
       // A school the person no longer belongs to: the inbox of the one shown, not a screen of that school.
       target = { ...push, type: 'other' };
+    }
+    const needed = pushShell(target, session.shell, session.shells);
+    if (needed) {
+      setShells(session.shells, needed);
+      return;
     }
     if (!session.shell || !pathname.startsWith(`/${session.shell}`)) return;
     pending.current = null;

@@ -58,7 +58,7 @@ function HomeHeader({
     <View style={{ gap: spacing.xs }}>
       <Text variant="headline" accessibilityRole="header">
         {/* {name ? t('home.greeting', { name }) : t('shell.home')} */}
-        {school ? <Text style={{ fontWeight: 'bold' }} variant="headline">{school.toUpperCase()}</Text> : "Orbis Education"}
+        {school ? <Text style={{ fontWeight: 'bold' }} variant="headline">{school.toUpperCase()}</Text> : t('auth.brand')}
       </Text>
       {calendar && today ? (
         <Text style={{ fontWeight: '600' }} >
@@ -100,7 +100,8 @@ export default function HomeScreen() {
   const { colors, spacing } = useTheme();
   const me = useMe();
   const school = useMySchools().data?.find((candidate) => candidate.tenantId === tenantId);
-  const calendar = useTenantSettings().data?.calendarPreference;
+  const settings = useTenantSettings().data;
+  const calendar = settings?.calendarPreference;
 
   // Section gates: the same visibility rule the tabs use, applied to areas that have no tab yet.
   const ctx = useVisibilityContext('teacher');
@@ -189,7 +190,7 @@ export default function HomeScreen() {
       {classes.data ? <SubjectsByClassChart subjects={classes.data.subjects} onOpen={openAssignments} /> : null}
       {updatedAt > 0 && savedFrom === null && calendar ? (
         <Text variant="caption" tone="muted">
-          {t('home.updated', { when: formatTimestamp(updatedAt, calendar) })}
+          {t('home.updated', { when: formatTimestamp(updatedAt, calendar, settings?.timezone) })}
         </Text>
       ) : null}
     </Screen>

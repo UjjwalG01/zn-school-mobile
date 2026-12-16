@@ -8,6 +8,7 @@ import { useGuardianFees, useGuardianStudents } from '../queries';
 
 jest.mock('../queries', () => ({ useGuardianFees: jest.fn(), useGuardianStudents: jest.fn() }));
 jest.mock('../../queries', () => ({
+  useCalendar: () => 'gregorian',
   useTenantSettings: () => ({ data: { currencyCode: null, calendarPreference: 'gregorian' } }),
 }));
 

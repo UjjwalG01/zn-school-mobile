@@ -1,4 +1,4 @@
-import { readPushData, pushHref } from '../pushModel';
+import { readPushData, pushHref, pushShell } from '../pushModel';
 
 describe('readPushData', () => {
   it('returns null for null, non-object and a missing type', () => {
@@ -66,5 +66,20 @@ describe('pushHref', () => {
 
   it('returns null without a shell', () => {
     expect(pushHref(push('transport_trip_started', 'stu-1'), null)).toBeNull();
+  });
+});
+
+describe('pushShell', () => {
+  const push = (type: string) => ({ type, referenceId: 'stu-1', tenantId: null });
+
+  it('moves a teacher who is also a guardian to the guardian shell for a child transport push', () => {
+    expect(pushShell(push('transport_trip_started'), 'teacher', ['teacher', 'guardian'])).toBe('guardian');
+  });
+
+  it('stays put for a guardian-only person, a teacher-only person, a staff-only push and a non-transport push', () => {
+    expect(pushShell(push('transport_trip_started'), 'guardian', ['guardian'])).toBeNull();
+    expect(pushShell(push('transport_trip_started'), 'teacher', ['teacher'])).toBeNull();
+    expect(pushShell(push('transport_tracking_interrupted'), 'teacher', ['teacher', 'guardian'])).toBeNull();
+    expect(pushShell(push('notice_published'), 'teacher', ['teacher', 'guardian'])).toBeNull();
   });
 });

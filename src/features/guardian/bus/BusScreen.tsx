@@ -15,7 +15,7 @@ import { formatTimestamp } from '../../../lib/date';
 import { env } from '../../../lib/env';
 import { useTheme } from '../../../theme/useTheme';
 import { routeTitle } from '../../transport/tripLabels';
-import { useCalendar } from '../../queries';
+import { useCalendar, useTenantSettings } from '../../queries';
 import { busState, childStopId, mapPayload, type BusState } from './busModel';
 import { mapHtml } from './mapHtml';
 import { useChildBus, useChildBusLive } from './queries';
@@ -33,6 +33,7 @@ export default function BusScreen() {
   const { studentId } = useLocalSearchParams<{ studentId: string }>();
   const { colors, spacing } = useTheme();
   const calendar = useCalendar();
+  const schoolZone = useTenantSettings().data?.timezone;
   const live = useChildBusLive(studentId ?? null);
   const assignment = useChildBus(studentId ?? null).data?.assignment ?? null;
   const web = useRef<WebView>(null);
@@ -49,7 +50,7 @@ export default function BusScreen() {
   }, [script]);
   const trip = live.data?.trip ?? null;
   const mine = trip ? childStopId(assignment, trip) : null;
-  const at = (iso: string) => formatTimestamp(Date.parse(iso), calendar);
+  const at = (iso: string) => formatTimestamp(Date.parse(iso), calendar, schoolZone);
 
   return (
     <Screen refreshing={live.isRefetching} onRefresh={() => void live.refetch()}>

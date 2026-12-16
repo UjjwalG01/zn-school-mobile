@@ -18,7 +18,7 @@ import { Text } from '../../components/Text';
 import { t } from '../../i18n';
 import { formatTimestamp } from '../../lib/date';
 import { useTheme } from '../../theme/useTheme';
-import { useCalendar } from '../queries';
+import { useCalendar, useTenantSettings } from '../queries';
 import { beginTrip, finishTrip } from './actions';
 import { routeTitle, TRIP_STATUS } from './DriverHomeScreen';
 import { useTracking } from './gps/record';
@@ -36,6 +36,7 @@ export default function TripScreen() {
 function Trip() {
   const { spacing } = useTheme();
   const calendar = useCalendar();
+  const zone = useTenantSettings().data?.timezone;
   const queryClient = useQueryClient();
   const { tenantId } = useSession();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -46,7 +47,7 @@ function Trip() {
   // "Can be started from" only while that time is ahead; taken when the screen opens (a pull-to-refresh keeps it).
   const [openedAt] = useState(Date.now);
   const trip = trips.data?.find((candidate) => candidate.id === id);
-  const at = (ms: number | null) => (ms === null ? t('driver.trip.never') : formatTimestamp(ms, calendar));
+  const at = (ms: number | null) => (ms === null ? t('driver.trip.never') : formatTimestamp(ms, calendar, zone));
 
   const act = async (job: typeof beginTrip) => {
     if (!trip || !me.data || !tenantId) return;

@@ -6,10 +6,12 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
-import { registerDevice, unregisterDevice } from '../../api/devices';
+import { registerDevice, releaseDevice, unregisterDevice } from '../../api/devices';
 import { t } from '../../i18n';
 
 const ASKED_KEY = 'push.permissionAsked';
+/** The registered token, kept across restarts so a sign-out after a restart can still remove it. */
+const TOKEN_KEY = 'push.token';
 const UNREGISTER_WAIT_MS = 3000;
 
 /** The token this run registered, so sign-out can remove the same one. */
@@ -51,16 +53,21 @@ export async function registerPush(): Promise<void> {
   const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
   await registerDevice(token, Platform.OS);
   registered = token;
+  await AsyncStorage.setItem(TOKEN_KEY, token);
 }
 
-/** Removes this phone's token while still signed in. Waits at most 3 s, never throws: sign-out must not hang offline. */
-export async function unregisterPush(): Promise<void> {
-  const token = registered;
+/**
+ * Removes this phone's token. Signed in (`live`): the caller's own DELETE. A dead session cannot sign it, so the token alone
+ * releases it. Waits at most 3 s, never throws: sign-out must not hang offline (offline, the next sign-in here takes it over).
+ */
+export async function unregisterPush(live = true): Promise<void> {
+  const token = registered ?? (await AsyncStorage.getItem(TOKEN_KEY).catch(() => null));
   if (!token) return;
   registered = null;
+  await AsyncStorage.removeItem(TOKEN_KEY).catch(() => undefined);
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
-    unregisterDevice(token).catch(() => undefined),
+    (live ? unregisterDevice(token) : releaseDevice(token)).catch(() => undefined),
     new Promise((resolve) => (timer = setTimeout(resolve, UNREGISTER_WAIT_MS))),
   ]);
   clearTimeout(timer);

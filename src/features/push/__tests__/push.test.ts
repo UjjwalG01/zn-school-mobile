@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 
-import { registerDevice, unregisterDevice } from '../../../api/devices';
+import { registerDevice, releaseDevice, unregisterDevice } from '../../../api/devices';
 import { pushDenied, registerPush, unregisterPush } from '../push';
 
 jest.mock('expo-notifications', () => ({
@@ -17,6 +17,7 @@ jest.mock('expo-notifications', () => ({
 jest.mock('../../../api/devices', () => ({
   registerDevice: jest.fn(async () => undefined),
   unregisterDevice: jest.fn(async () => undefined),
+  releaseDevice: jest.fn(async () => undefined),
 }));
 jest.mock('expo-constants', () => ({
   __esModule: true,
@@ -35,6 +36,7 @@ const requestPerms = jest.mocked(Notifications.requestPermissionsAsync);
 const getToken = jest.mocked(Notifications.getExpoPushTokenAsync);
 const register = jest.mocked(registerDevice);
 const unregister = jest.mocked(unregisterDevice);
+const release = jest.mocked(releaseDevice);
 
 beforeEach(async () => {
   jest.clearAllMocks();
@@ -165,6 +167,27 @@ describe('unregisterPush', () => {
     unregister.mockRejectedValueOnce(new Error('offline'));
 
     await expect(unregisterPush()).resolves.toBeUndefined();
+  });
+
+  it('releases the token alone, not DELETE, when the session is dead', async () => {
+    await registerPush();
+
+    await unregisterPush(false);
+
+    expect(release).toHaveBeenCalledWith(TOKEN);
+    expect(unregister).not.toHaveBeenCalled();
+  });
+
+  it('after a restart reads the stored token, removes it, and a second call is a no-op', async () => {
+    // A restart empties the module's in-memory token; only the stored one is left.
+    await AsyncStorage.setItem('push.token', TOKEN);
+
+    await unregisterPush(false);
+    await unregisterPush(false);
+
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledWith(TOKEN);
+    expect(await AsyncStorage.getItem('push.token')).toBeNull();
   });
 });
 

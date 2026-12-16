@@ -17,7 +17,7 @@ import { useTheme } from '../../theme/useTheme';
 import { STATUS_TONE } from '../../lib/attendanceStatus';
 import { ChildFrame, useGuardianChild } from './GuardianChildContext';
 import { useGuardianAttendance } from './queries';
-import { useSchoolTodayQuery, useTenantSettings } from '../queries';
+import { useSchoolTodayQuery, useCalendar } from '../queries';
 
 /** The server's status word → the shared attendance tone (one mapping for every attendance list). */
 const toneOf = (status: string): BadgeTone | undefined =>
@@ -100,7 +100,7 @@ function EnrollmentBlock({
 function AttendanceBody({ month }: { month: string }) {
   const { child } = useGuardianChild();
   const query = useGuardianAttendance(child?.studentId ?? null, month);
-  const calendar = useTenantSettings().data?.calendarPreference ?? 'gregorian';
+  const calendar = useCalendar();
   const data = query.data;
   return (
     <QueryState query={query}>

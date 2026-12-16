@@ -2,3 +2,6 @@
 *.png binary
 *.jpg binary
 *.ico binary
+
+# cmd.exe misreads labels in batch files with LF endings
+*.cmd text eol=crlf

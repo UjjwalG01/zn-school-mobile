@@ -22,8 +22,14 @@ export function ListScreen<ItemT, SectionT = { data: readonly ItemT[] }>({
   const { colors, spacing } = useTheme();
   return (
     <SafeAreaView style={[styles.fill, { backgroundColor: colors.bg }]}>
+      {/* Rows can hold inputs (marks, remarks): the list insets itself above the keyboard (iOS) and a drag closes it, so the
+          last rows stay reachable. ponytail: the footer is not lifted above the keyboard (that needs the header height);
+          add a KeyboardAvoidingView with that offset if Save must stay visible while typing. */}
       <SectionList
         stickySectionHeadersEnabled={false}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
         {...props}
         contentContainerStyle={[
           { paddingHorizontal: gutter, paddingVertical: spacing.lg, gap: spacing.sm },

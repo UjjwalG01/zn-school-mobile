@@ -8,6 +8,7 @@ import { View } from 'react-native';
 
 import type { AppNotification } from '../../../api/types/notifications';
 import { Card } from '../../../components/Card';
+import { DateConfigGate } from '../../../components/DateConfigGate';
 import { ListScreen } from '../../../components/ListScreen';
 import { OfflineBanner, savedDataTimestamp } from '../../../components/OfflineBanner';
 import { QueryState, queryView } from '../../../components/QueryState';
@@ -19,7 +20,7 @@ import { useTheme } from '../../../theme/useTheme';
 import { useRefreshSchoolsOnFeatureDenied } from '../../featureDenied';
 import { destinationFor, typeLabelKey } from '../../notifications/notificationsModel';
 import { NOTIFICATION_PAGE_SIZE, useMarkNotificationRead, useNotifications } from '../../notifications/queries';
-import { useTenantSettings } from '../../queries';
+import { useCalendar, useTenantSettings } from '../../queries';
 import { menuHref } from '../../routes';
 import { useManualRefresh } from '../../useManualRefresh';
 import { useVisibleFeatures } from '../../useVisibleFeatures';
@@ -41,7 +42,7 @@ function Row({
 }) {
   const { colors, spacing } = useTheme();
   const unread = notification.readAt === null;
-  const when = formatTimestamp(Date.parse(notification.createdAt), calendar);
+  const when = formatTimestamp(Date.parse(notification.createdAt), calendar, useTenantSettings().data?.timezone);
   return (
     <Card
       onPress={onOpen ? () => onOpen(notification) : undefined}
@@ -63,12 +64,21 @@ function Row({
   );
 }
 
+// Timestamps are in the school's calendar, never assumed AD: the list waits for that setting.
 export default function NotificationsScreen() {
+  return (
+    <DateConfigGate needsToday={false}>
+      <NotificationsList />
+    </DateConfigGate>
+  );
+}
+
+function NotificationsList() {
   const router = useRouter();
   const { spacing } = useTheme();
   const query = useNotifications();
   const markRead = useMarkNotificationRead();
-  const calendar: CalendarPreference = useTenantSettings().data?.calendarPreference ?? 'gregorian';
+  const calendar = useCalendar();
   const calendarVisible = useVisibleFeatures('teacher').some((feature) => feature.id === teacherCalendarFeature.id);
   useRefreshSchoolsOnFeatureDenied(query.error);
   const { refreshing, onRefresh } = useManualRefresh(() => query.refetch());

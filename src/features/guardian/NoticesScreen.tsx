@@ -11,16 +11,23 @@ import { Text } from '../../components/Text';
 import { t } from '../../i18n';
 import { formatTimestamp } from '../../lib/date';
 import { useTheme } from '../../theme/useTheme';
-import { useTenantSettings } from '../queries';
+import { useCalendar, useTenantSettings } from '../queries';
 import { useGuardianNotices } from './queries';
 
 function NoticeRow({ notice, open, onToggle }: { notice: Notice; open: boolean; onToggle: () => void }) {
-  const calendar = useTenantSettings().data?.calendarPreference ?? 'gregorian';
+  const calendar = useCalendar();
+  const zone = useTenantSettings().data?.timezone;
   const { spacing } = useTheme();
   return (
-    <Card onPress={onToggle} chevron={false} accessibilityLabel={notice.title}>
+    // The card is one accessible element whose label hides its children, so an open notice's body goes into the label.
+    <Card
+      onPress={onToggle}
+      chevron={false}
+      expanded={open}
+      accessibilityLabel={open ? `${notice.title}. ${notice.body}` : notice.title}
+    >
       <Text variant="title">{notice.title}</Text>
-      <Text tone="muted">{formatTimestamp(Date.parse(notice.publishedAt), calendar)}</Text>
+      <Text tone="muted">{formatTimestamp(Date.parse(notice.publishedAt), calendar, zone)}</Text>
       {open ? <View style={{ marginTop: spacing.sm }}><Text>{notice.body}</Text></View> : null}
     </Card>
   );

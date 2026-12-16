@@ -1,13 +1,14 @@
 # ZN School Mobile
 
-The mobile companion app of the **ZN School Operations Platform** — one app for **teachers** and
-**guardians**, running against the same NestJS API and PostgreSQL database as the web platform.
+The mobile companion app of the **ZN School Operations Platform**, shown to users as **Shaurya**: one app for
+**teachers**, **guardians** and **bus drivers**, running against the same NestJS API and PostgreSQL database as the
+web platform.
 
 ## Status
 
-In progress (M1). The Expo scaffold, email login, secure session and school/role-shell resolution are
-built; no teacher or guardian screen exists yet. See `docs/project/project-status.md`, the phased
-plan in `docs/project/roadmap.md` and the per-phase prompts in `docs/project/PHASE_PROMPTS.md`.
+Teacher, guardian and driver screens are built and unit-tested; login takes a phone number or an email.
+Not yet checked on a phone. The current state is in `docs/project/project-status.md`, the phased plan in
+`docs/project/roadmap.md`.
 
 ---
 
@@ -16,7 +17,8 @@ plan in `docs/project/roadmap.md` and the per-phase prompts in `docs/project/PHA
 | Audience | v1 (see roadmap M2/M3)                                                                                                                 | Later                                                                      |
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Teacher  | My classes/subjects, section attendance, own "Mark Present", marks entry for exams open to entry, exam routine                         | Classroom, homework/assignments, lesson planning, question capture by scan |
-| Guardian | Linked children, profile, attendance history, fee position, invoices, payments + receipts, published results + marksheet, exam routine | Notices, push notifications, class timetable                               |
+| Guardian | Linked children, profile, attendance history, fee position, invoices, payments + receipts, published results + marksheet, exam routine, notices, inbox, the child's bus | Class timetable                                                            |
+| Driver   | Today's trips, start/complete a trip, working hours, sharing the bus location while driving                                           |                                                                            |
 
 A user can be a teacher **and** a guardian, and can belong to several schools. The app shows the
 shell that matches the roles the user holds in the selected school.
@@ -36,14 +38,17 @@ Access always requires: identity → authentication → active school membership
 | Routing        | expo-router (file-based)                                                           |
 | Server state   | TanStack Query + persisted cache (AsyncStorage persister)                          |
 | Secure storage | expo-secure-store (tokens only)                                                    |
-| Local unlock   | expo-local-authentication (optional biometric unlock)                              |
-| Camera / QR    | expo-camera (activation QR; later: question scanning)                              |
+| Location       | expo-location + expo-task-manager (driver's bus location, foreground service)      |
+| Push           | expo-notifications                                                                 |
+| Maps           | react-native-webview + Leaflet (guardian bus map)                                  |
+| Icons          | @expo/vector-icons (Ionicons only)                                                 |
 | PDF            | download from reprint endpoints → expo-file-system → OS viewer / expo-sharing      |
 | Dates          | `nepali-date-converter` (same library and rules as the backend/web)                |
-| Toasts         | one shared toast component (web uses `sonner`; pick one RN equivalent, do not mix) |
+| Toasts         | the app's own `ToastHost` (`src/lib/toast.ts`)                                     |
 | Tests          | Jest + React Native Testing Library; Maestro for E2E flows                         |
 
-Do not add a library outside this table without following `CLAUDE.md` → Dependency Discipline.
+Do not add a library outside this table without following `CLAUDE.md` → Dependency Discipline. Biometric unlock
+(expo-local-authentication) and the activation QR scan (expo-camera) are not built and not installed.
 
 ---
 
@@ -70,7 +75,7 @@ pnpm android                       # or: pnpm ios
 
 ---
 
-## Scripts (to be created in M1)
+## Scripts
 
 | Script                      | Does                    |
 | --------------------------- | ----------------------- |
@@ -83,13 +88,15 @@ pnpm android                       # or: pnpm ios
 
 ---
 
-## Folder structure (target)
+## Folder structure
 
 ```text
 app/                    expo-router routes
-  (auth)/               activation, login, school picker, role picker
-  (teacher)/            teacher shell (tabs)
-  (guardian)/           guardian shell (tabs)
+  (auth)/               activation, login
+  (context)/            school picker, shell resolution
+  teacher/              teacher shell (tabs; some tabs are nested stacks)
+  guardian/             guardian shell: a stack over (tabs)/, detail screens pushed above the tab bar
+  driver/               driver shell: a stack over (tabs)/, a trip pushed above the tab bar
 src/
   api/                  the ONE api client + per-domain request functions
   auth/                 session store, refresh, secure storage
