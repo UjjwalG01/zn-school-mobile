@@ -130,7 +130,7 @@ export default function LoginScreen() {
 
       <Button
         title={t('auth.activate')}
-        variant="link"
+        variant="outline"
         onPress={() => router.push('/activate')}
         disabled={submitting}
       />

@@ -40,6 +40,8 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
           borderRadius: radius.pill,
           backgroundColor: primary ? colors.accent : 'transparent',
           opacity: inactive ? DISABLED_OPACITY : pressed ? 0.85 : 1,
+          borderWidth: variant === 'outline' ? 1 : 0,
+          borderColor: variant === 'outline' ? colors.card : undefined,
         },
       ]}
     >

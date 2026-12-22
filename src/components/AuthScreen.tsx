@@ -9,7 +9,7 @@ import { Text } from './Text';
 
 /** How much of the screen height the brand banner takes (the Sign-in reference: a bit over a third). */
 const BANNER_SHARE = 0.36;
-const LOGO_SIZE = 96;
+const LOGO_SIZE = 84;
 
 /**
  * The layout of every signed-out screen (Sign-in reference): the curved brand banner with the logo, the app name and the
@@ -30,10 +30,10 @@ export function AuthScreen({ title, children }: { title: string; children: React
           <CurvedHeader style={{ minHeight: height * BANNER_SHARE, justifyContent: 'center' }}>
             <View style={{ alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl }}>
               <BrandLogo size={LOGO_SIZE} />
-              <Text variant="headline" tone="inverse">
+              <Text variant="title" style={{ textTransform: "uppercase", fontWeight: "bold" }} tone="inverse">
                 {t('auth.brand')}
               </Text>
-              <Text variant="title" tone="inverse" accessibilityRole="header">
+              <Text variant="caption" tone="inverse" accessibilityRole="header">
                 {title}
               </Text>
             </View>

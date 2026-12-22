@@ -139,7 +139,7 @@ export default function ActivateScreen() {
         <Button title={t('activate.submit')} onPress={() => void onSubmit()} loading={submitting} />
       </View>
 
-      <Button title={t('common.back')} variant="link" onPress={() => router.back()} disabled={submitting} />
+      <Button title={t('common.back')} variant="outline" onPress={() => router.back()} disabled={submitting} />
     </AuthScreen>
   );
 }
