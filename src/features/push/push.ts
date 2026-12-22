@@ -17,6 +17,7 @@ const UNREGISTER_WAIT_MS = 3000;
 
 /** The token this run registered, so sign-out can remove the same one. */
 let registered: string | null = null;
+let removing: Promise<void> | null = null;
 
 // A push that arrives while the app is open is shown too (by default it would be silent).
 Notifications.setNotificationHandler({
@@ -68,9 +69,14 @@ const removeDevice = (token: string, live: boolean) =>
 /**
  * Removes this phone's token. Signed in (`live`): the caller's own DELETE. A dead session cannot sign it (known, or the DELETE
  * comes back 401), so the token alone releases it. Waits at most 3 s, never throws: sign-out must not hang offline (offline, the
- * next sign-in here takes it over).
+ * next sign-in here takes it over). A second call while one is running joins it.
  */
-export async function unregisterPush(live = true): Promise<void> {
+export function unregisterPush(live = true): Promise<void> {
+  removing ??= removeToken(live).finally(() => (removing = null));
+  return removing;
+}
+
+async function removeToken(live: boolean): Promise<void> {
   const token = registered ?? (await AsyncStorage.getItem(TOKEN_KEY).catch(() => null));
   if (!token) return;
   registered = null;

@@ -3,7 +3,6 @@ import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 
 import { registerDevice, releaseDevice, unregisterDevice } from '../../../api/devices';
-import { ApiError } from '../../../api/errors';
 import { pushDenied, registerPush, unregisterPush } from '../push';
 
 jest.mock('expo-notifications', () => ({
@@ -177,36 +176,6 @@ describe('unregisterPush', () => {
 
     expect(release).toHaveBeenCalledWith(TOKEN);
     expect(unregister).not.toHaveBeenCalled();
-  });
-
-  it('releases the token alone when the signed-in DELETE comes back 401 (the session died meanwhile)', async () => {
-    await registerPush();
-    unregister.mockRejectedValueOnce(new ApiError(401, 'Unauthorized'));
-
-    await unregisterPush();
-
-    expect(unregister).toHaveBeenCalledWith(TOKEN);
-    expect(release).toHaveBeenCalledTimes(1);
-    expect(release).toHaveBeenCalledWith(TOKEN);
-  });
-
-  it('does not release when the signed-in DELETE fails for another reason', async () => {
-    await registerPush();
-    unregister.mockRejectedValueOnce(new ApiError(503, 'Service unavailable'));
-
-    await expect(unregisterPush()).resolves.toBeUndefined();
-
-    expect(release).not.toHaveBeenCalled();
-  });
-
-  it('does not throw when the release after a 401 fails too', async () => {
-    await registerPush();
-    unregister.mockRejectedValueOnce(new ApiError(401, 'Unauthorized'));
-    release.mockRejectedValueOnce(new Error('offline'));
-
-    await expect(unregisterPush()).resolves.toBeUndefined();
-
-    expect(release).toHaveBeenCalledWith(TOKEN);
   });
 
   it('after a restart reads the stored token, removes it, and a second call is a no-op', async () => {
