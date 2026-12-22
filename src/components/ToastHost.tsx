@@ -1,13 +1,25 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
-import { AccessibilityInfo, Animated, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  AccessibilityInfo,
+  Animated,
+  Pressable,
+  StyleSheet,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-import { t } from '../i18n';
-import { dismissToast, getToast, showToast, subscribeToast, TOAST_DURATION_MS, type ToastMessage } from '../lib/toast';
-import { iconSize, MIN_TOUCH_TARGET } from '../theme/tokens';
-import { useTheme } from '../theme/useTheme';
-import { Text } from './Text';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { t } from "../i18n";
+import {
+  dismissToast,
+  getToast,
+  subscribeToast,
+  TOAST_DURATION_MS,
+  type ToastMessage,
+} from "../lib/toast";
+import { iconSize, MIN_TOUCH_TARGET } from "../theme/tokens";
+import { useTheme } from "../theme/useTheme";
+import { Text } from "./Text";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 /** Where the slide starts and ends: above the top edge, so the toast drops in and rises back out of view. */
 const HIDDEN_Y = -120;
@@ -36,10 +48,22 @@ export function ToastHost() {
     AccessibilityInfo.announceForAccessibility(toast.message);
     // A springy drop from the top (the pop), faded in together. A new toast during a slide-out cancels it.
     Animated.parallel([
-      Animated.spring(slide, { toValue: 0, friction: 7, tension: 90, useNativeDriver: true }),
-      Animated.timing(fade, { toValue: 1, duration: 150, useNativeDriver: true }),
+      Animated.spring(slide, {
+        toValue: 0,
+        friction: 7,
+        tension: 90,
+        useNativeDriver: true,
+      }),
+      Animated.timing(fade, {
+        toValue: 1,
+        duration: 150,
+        useNativeDriver: true,
+      }),
     ]).start();
-    const timer = setTimeout(() => dismissToast(toast.id), TOAST_DURATION_MS[toast.tone]);
+    const timer = setTimeout(
+      () => dismissToast(toast.id),
+      TOAST_DURATION_MS[toast.tone],
+    );
     return () => clearTimeout(timer);
   }, [toast, slide, fade]);
 
@@ -47,8 +71,16 @@ export function ToastHost() {
     if (toast) return;
     // Slides back up and fades out. Unmounts only when it finishes: a toast shown meanwhile cancels it (`finished` is false).
     Animated.parallel([
-      Animated.timing(slide, { toValue: HIDDEN_Y, duration: HIDE_MS, useNativeDriver: true }),
-      Animated.timing(fade, { toValue: 0, duration: HIDE_MS, useNativeDriver: true }),
+      Animated.timing(slide, {
+        toValue: HIDDEN_Y,
+        duration: HIDE_MS,
+        useNativeDriver: true,
+      }),
+      Animated.timing(fade, {
+        toValue: 0,
+        duration: HIDE_MS,
+        useNativeDriver: true,
+      }),
     ]).start(({ finished }) => {
       if (finished) setShown(null);
     });
@@ -57,9 +89,17 @@ export function ToastHost() {
   const display = toast ?? shown;
   if (!display) return null;
   // Inverse surface (readable in light and dark); the stripe is only a hint, the message says it all.
-  const stripe = { info: colors.accent, success: colors.success, error: colors.destructive }[display.tone];
+  const stripe = {
+    info: colors.accent,
+    success: colors.success,
+    error: colors.destructive,
+  }[display.tone];
   return (
-    <SafeAreaView edges={['top']} pointerEvents="box-none" style={styles.overlay}>
+    <SafeAreaView
+      edges={["top"]}
+      pointerEvents="box-none"
+      style={styles.overlay}
+    >
       <Animated.View
         pointerEvents="box-none"
         style={{
@@ -71,9 +111,9 @@ export function ToastHost() {
       >
         <Pressable
           onPress={() => dismissToast(display.id)}
-          accessibilityRole={display.tone === 'error' ? 'alert' : 'text'}
+          accessibilityRole={display.tone === "error" ? "alert" : "text"}
           accessibilityLabel={display.message}
-          accessibilityHint={t('common.dismiss')}
+          accessibilityHint={t("common.dismiss")}
           style={[
             styles.toast,
             {
@@ -89,11 +129,23 @@ export function ToastHost() {
             },
           ]}
         >
-          <View style={{ flexDirection: 'row', justifyContent: 'center' }}>
-            <Text variant="headline" style={{ flex: 1, color: colors.text, fontSize: 13, fontWeight: 600, }}>
+          <View style={{ flexDirection: "row", justifyContent: "center" }}>
+            <Text
+              variant="headline"
+              style={{
+                flex: 1,
+                color: colors.text,
+                fontSize: 13,
+                fontWeight: 600,
+              }}
+            >
               {display.message}
             </Text>
-            <Ionicons style={{ color: colors.text }} name='notifications' size={iconSize.sm} />
+            <Ionicons
+              style={{ color: colors.text }}
+              name="notifications"
+              size={iconSize.sm}
+            />
           </View>
         </Pressable>
       </Animated.View>
@@ -103,6 +155,13 @@ export function ToastHost() {
 
 const styles = StyleSheet.create({
   // zIndex + elevation: a navigation header must not be drawn over the toast on Android.
-  overlay: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1000, elevation: 8 },
-  toast: { justifyContent: 'center', borderStartWidth: 4 },
+  overlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 1000,
+    elevation: 8,
+  },
+  toast: { justifyContent: "center", borderStartWidth: 4 },
 });
