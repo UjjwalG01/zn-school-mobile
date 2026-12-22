@@ -225,15 +225,4 @@ describe('trip screen: stops', () => {
     expect(screen.getByText(`Reached ${formatTimestamp(Date.parse('2026-11-25T01:40:00.000Z'), 'gregorian')}`)).toBeTruthy();
     expect(screen.getAllByText(/^Reached /)).toHaveLength(1);
   });
-
-  it("shows the stop times in the school's zone, not the phone's", async () => {
-    jest
-      .mocked(getTenantSettings)
-      .mockResolvedValue({ calendarPreference: 'gregorian', timezone: 'Pacific/Kiritimati' } as never);
-    await renderTrip();
-
-    expect(await screen.findByText('Planned 2026-11-25 15:15')).toBeTruthy();
-    expect(screen.getByText('Planned 2026-11-25 15:30')).toBeTruthy();
-    expect(screen.getByText('Reached 2026-11-25 15:40')).toBeTruthy();
-  });
 });

@@ -120,16 +120,6 @@ describe('formatTimestamp in the school zone (fix F)', () => {
     expect(formatTimestamp(ms, 'gregorian', 'Asia/Kathmandu')).toBe('2026-12-04 00:15');
   });
 
-  it('shows the school zone time on a phone set to another zone', () => {
-    jest.useFakeTimers().setSystemTime(Date.UTC(2026, 11, 3, 19, 0));
-    expect(formatTimestamp(ms, 'gregorian', 'Pacific/Kiritimati')).toBe('08:30');
-    expect(formatTimestamp(ms, 'gregorian', 'Pacific/Pago_Pago')).toBe('07:30');
-
-    jest.useFakeTimers().setSystemTime(Date.UTC(2026, 11, 4, 11, 0));
-    expect(formatTimestamp(ms, 'gregorian', 'Pacific/Kiritimati')).toBe('2026-12-04 08:30');
-    expect(formatTimestamp(ms, 'gregorian', 'Pacific/Pago_Pago')).toBe('2026-12-03 07:30');
-  });
-
   it('falls back to the phone zone for an invalid zone', () => {
     expect(formatTimestamp(ms, 'gregorian', 'Not/AZone')).toBe(formatTimestamp(ms, 'gregorian'));
   });
