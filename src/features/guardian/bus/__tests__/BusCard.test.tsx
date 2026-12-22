@@ -10,9 +10,10 @@ const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('../../../useVisibleFeatures', () => ({ useVisibilityContext: jest.fn() }));
 jest.mock('../queries', () => ({ useChildBus: jest.fn() }));
+let mockZone = 'Asia/Kathmandu';
 jest.mock('../../../queries', () => ({
   useCalendar: () => 'gregorian',
-  useTenantSettings: () => ({ data: { calendarPreference: 'gregorian', timezone: 'Asia/Kathmandu' } }),
+  useTenantSettings: () => ({ data: { calendarPreference: 'gregorian', timezone: mockZone } }),
 }));
 
 const ctx = (overrides: Partial<VisibilityContext> = {}): VisibilityContext =>
@@ -49,6 +50,7 @@ const bus = (overrides: Partial<ChildBus> = {}): ChildBus => ({
 });
 
 beforeEach(() => {
+  mockZone = 'Asia/Kathmandu';
   jest.mocked(useVisibilityContext).mockReturnValue(ctx());
   jest.mocked(useChildBus).mockReturnValue({ data: bus() } as never);
 });
@@ -84,6 +86,14 @@ describe('BusCard content', () => {
     expect(screen.getByText('Pickup: Route A, stop Gate Stop')).toBeTruthy();
     await userEvent.press(screen.getByText('Track the bus'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/guardian/bus/[studentId]', params: { studentId: 's1' } });
+  });
+
+  it("shows the trip time in the school's zone, not the phone's", async () => {
+    mockZone = 'Pacific/Kiritimati';
+    const now = jest.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 11, 3, 3, 0));
+    await render(<BusCard studentId="s1" />);
+    now.mockRestore();
+    expect(screen.getByText(/ · 16:00$/)).toBeTruthy();
   });
 
   it('asks for the bus only when visible', async () => {

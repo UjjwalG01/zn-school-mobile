@@ -89,6 +89,16 @@ describe('working hours: an open session', () => {
     expect(screen.queryByRole('button', { name: 'Start working hours' })).toBeNull();
   });
 
+  it("shows the end time in the school's zone, not the phone's", async () => {
+    jest.mocked(getDriverMe).mockResolvedValue({ ...ME, openSession: SESSION });
+    jest
+      .mocked(getTenantSettings)
+      .mockResolvedValue({ calendarPreference: 'gregorian', timezone: 'Pacific/Kiritimati' } as never);
+    await renderScreen();
+
+    expect(await screen.findByText('Open until 2026-11-26 08:00')).toBeTruthy();
+  });
+
   it('shows the ineligible reason as a warning', async () => {
     jest.mocked(getDriverMe).mockResolvedValue({
       ...ME,
