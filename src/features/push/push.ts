@@ -7,6 +7,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
 import { registerDevice, releaseDevice, unregisterDevice } from '../../api/devices';
+import { ApiError } from '../../api/errors';
 import { t } from '../../i18n';
 
 const ASKED_KEY = 'push.permissionAsked';
@@ -16,6 +17,7 @@ const UNREGISTER_WAIT_MS = 3000;
 
 /** The token this run registered, so sign-out can remove the same one. */
 let registered: string | null = null;
+let removing: Promise<void> | null = null;
 
 // A push that arrives while the app is open is shown too (by default it would be silent).
 Notifications.setNotificationHandler({
@@ -56,18 +58,32 @@ export async function registerPush(): Promise<void> {
   await AsyncStorage.setItem(TOKEN_KEY, token);
 }
 
+const removeDevice = (token: string, live: boolean) =>
+  live
+    ? unregisterDevice(token).catch((error: unknown) => {
+        if (error instanceof ApiError && error.status === 401) return releaseDevice(token);
+        throw error;
+      })
+    : releaseDevice(token);
+
 /**
- * Removes this phone's token. Signed in (`live`): the caller's own DELETE. A dead session cannot sign it, so the token alone
- * releases it. Waits at most 3 s, never throws: sign-out must not hang offline (offline, the next sign-in here takes it over).
+ * Removes this phone's token. Signed in (`live`): the caller's own DELETE. A dead session cannot sign it (known, or the DELETE
+ * comes back 401), so the token alone releases it. Waits at most 3 s, never throws: sign-out must not hang offline (offline, the
+ * next sign-in here takes it over). A second call while one is running joins it.
  */
-export async function unregisterPush(live = true): Promise<void> {
+export function unregisterPush(live = true): Promise<void> {
+  removing ??= removeToken(live).finally(() => (removing = null));
+  return removing;
+}
+
+async function removeToken(live: boolean): Promise<void> {
   const token = registered ?? (await AsyncStorage.getItem(TOKEN_KEY).catch(() => null));
   if (!token) return;
   registered = null;
   await AsyncStorage.removeItem(TOKEN_KEY).catch(() => undefined);
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
-    (live ? unregisterDevice(token) : releaseDevice(token)).catch(() => undefined),
+    removeDevice(token, live).catch(() => undefined),
     new Promise((resolve) => (timer = setTimeout(resolve, UNREGISTER_WAIT_MS))),
   ]);
   clearTimeout(timer);
